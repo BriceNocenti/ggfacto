@@ -1,5 +1,7 @@
 # ggfacto (development version)
 
+* `correspondence_analysis()`: `active_vars` chooses the active variables of the table, several in a margin making a juxtaposed table; `sup_levels` sets single levels supplementary.
+
 # ggfacto 0.4.0
 
 One workflow for the three analyses: the analysis, `interpret()` for its axes, `ggfacto()` for its graph, `hierarchical_clust()` for its clusters. See the guide: <https://bricenocenti.github.io/ggfacto/articles/ggfacto.html>.

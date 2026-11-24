@@ -1,7 +1,9 @@
-# PURPOSE: Lock the correspondence analysis of a table -- its supplementary variables, read from a
-#   multi-variable tab() -- and its graph, ggca(), on the shared plot model.
-# ROLE: A CA's data is its table, so its supplementary variables ride it; its tooltips are each
-#   level's profile over the other margin, computed on the table's cells with tab()'s arithmetic.
+# PURPOSE: Lock the correspondence analysis of a table -- the first variable of each margin active
+#   and the others supplementary, `active_vars` choosing the active ones (a juxtaposed table when a
+#   margin has several), `sup_levels` single levels -- and its graph, ggca(), on the shared plot
+#   model.
+# ROLE: A CA's data is its table; its tooltips are each level's profile over the other margin,
+#   computed on the table's cells with tab()'s arithmetic.
 # KEY CONSTRAINTS:
 #   - Supplementary variables never move the analysis: the eigenvalues and the active coordinates
 #     are those of the active table alone.
@@ -11,7 +13,7 @@
 
 # --- the analysis -------------------------------------------------------------------------------
 
-test_that("supplementary variables ride the table, and do not move the analysis", {
+test_that("supplementary variables do not move the analysis", {
   ac     <- fx_ca_multi()
   single <- correspondence_analysis(tabxplor::tab(fx_gss_wt(), relig, partyid, wt = w))
   expect_equal(ac$eig, single$eig)
@@ -35,6 +37,57 @@ test_that("a supplementary level sits where FactoMineR puts its profile", {
                tolerance = 1e-10)
   expect_equal(unname(fx_ca_multi()$col.sup$coord), unname(fm_cols$col.sup$coord),
                tolerance = 1e-10)
+})
+
+test_that("active_vars makes a juxtaposed table, as FactoMineR fits it", {
+  d  <- fx_gss_wt()
+  ac <- correspondence_analysis(tabxplor::tab(d, relig, c(partyid, race), wt = w),
+                                active_vars = c(relig, partyid, race))
+  J  <- cbind(as.matrix(tabxplor::tab(d, relig, partyid, wt = w)),
+              as.matrix(tabxplor::tab(d, relig, race, wt = w)))
+  fm <- FactoMineR::CA(J, ncp = Inf, graph = FALSE)
+  expect_null(ac$call$col.sup)
+  expect_equal(unname(ac$eig), unname(fm$eig))
+  expect_equal(unname(ac$col$coord), unname(fm$col$coord), tolerance = 1e-10)
+  expect_identical(ac$source$active, list(rows = "relig", cols = c("partyid", "race")))
+  expect_identical(names(dimnames(ac$call$X)), c("relig", "partyid"))
+})
+
+test_that("sup_levels sets single levels supplementary, by name, and refuses what it cannot find", {
+  ac <- fx_ca_juxt()
+  expect_setequal(rownames(ac$row.sup$coord), c("Other eastern", "Native american"))
+  t2 <- tabxplor::tab(fx_gss_wt(), c(relig, marital), partyid, wt = w)
+  expect_error(correspondence_analysis(t2, sup_levels = "Nonexistent"), "no level")
+  # "Other" is a level of relig only; a level two variables share must name its variable
+  t3 <- tabxplor::tab(fx_gss_wt(), relig, c(partyid, race), wt = w)
+  expect_error(correspondence_analysis(t3, active_vars = c(relig, partyid, race), sup_levels = "Other"),
+               "is a level of")
+  named <- correspondence_analysis(t3, active_vars = c(relig, partyid, race),
+                                   sup_levels = c(race = "Other"))
+  expect_identical(rownames(named$col.sup$coord), "Other")
+  expect_error(correspondence_analysis(t2, sup_levels = rownames(as.matrix(
+    tabxplor::tab(fx_gss_wt(), relig, partyid)))), "at least one active")
+  expect_error(correspondence_analysis(as.matrix(t2), active_vars = relig), "row.sup")
+})
+
+test_that("active_vars chooses within each margin, and a margin it names nothing in keeps its first", {
+  t4 <- tabxplor::tab(fx_gss_wt(), c(relig, marital), c(partyid, race), wt = w)
+  ac <- correspondence_analysis(t4, active_vars = race)
+  expect_identical(ac$source$active, list(rows = "relig", cols = "race"))
+  expect_equal(ac$eig, correspondence_analysis(tabxplor::tab(fx_gss_wt(), relig, race, wt = w))$eig)
+  expect_identical(correspondence_analysis(t4, active_vars = c(marital, race))$source$active,
+                   list(rows = "marital", cols = "race"))
+})
+
+test_that("on a juxtaposed table, a level's frequency counts its people once", {
+  m   <- ca_model(fx_ca_juxt())
+  one <- tabxplor::tab(fx_gss_wt(), relig, partyid, wt = w)
+  expect_equal(m$W, sum(as.matrix(one)[!rownames(as.matrix(one)) %in%
+                                         c("Other eastern", "Native american"), ]))
+  prot <- which(m$rows$lvs == "Protestant")
+  expect_equal(unname(m$rows$wn[prot]), unname(rowSums(as.matrix(one))["Protestant"]))
+  groups <- as.character(interpret(fx_ca_juxt(), eig = FALSE)$Variable)
+  expect_true(any(startsWith(groups, "partyid + race")))
 })
 
 test_that("a table with a third variable is refused, and a raw fit's supplements are drawn", {

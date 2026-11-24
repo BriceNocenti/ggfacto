@@ -850,7 +850,10 @@ ca_interpret <- function(res.ca, axes = 1:2, complete = FALSE, min_contrib = NUL
   # WARNING: FactoMineR::CA() drops `names(dimnames())` from every matrix it keeps; only
   #   correspondence_analysis() writes them back on `call$X`. Without either, the two words that are
   #   always true.
-  nm <- as.character(if (is.null(vars)) names(dimnames(res.ca$call$X)) else vars)
+  act <- res.ca$source$active
+  nm <- as.character(if (!is.null(vars)) vars else if (!is.null(act)) {
+    c(str_c(act$rows, collapse = " + "), str_c(act$cols, collapse = " + "))
+  } else names(dimnames(res.ca$call$X)))
   if (length(nm) != 2L || !all(nzchar(nm)) || anyNA(nm)) nm <- c(gettext("Rows"), gettext("Columns"))
 
   axes   <- axes[axes <= nrow(res.ca$eig)]

@@ -106,6 +106,12 @@ fx_tab_multi <- function() fx("tab_multi", function() {
   tabxplor::tab(fx_gss_wt(), c(relig, marital), c(partyid, race), wt = w)
 })
 fx_ca_multi <- function() fx("ca_multi", function() correspondence_analysis(fx_tab_multi()))
+# A juxtaposed table, partyid and race both active, and two religions supplementary.
+fx_ca_juxt <- function() fx("ca_juxt", function() {
+  correspondence_analysis(tabxplor::tab(fx_gss_wt(), relig, c(partyid, race), wt = w),
+                          active_vars = c(relig, partyid, race),
+                          sup_levels = c("Other eastern", "Native american"))
+})
 
 fx_ca <- function() fx("ca", function() {
   FactoMineR::CA(as.matrix(tabxplor::tab(forcats::gss_cat, race, marital)), graph = FALSE)

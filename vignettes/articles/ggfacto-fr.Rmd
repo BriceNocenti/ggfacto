@@ -88,6 +88,8 @@ ggfacto(ac, interactive = TRUE)
 
 Au survol, chaque modalité affiche son **profil** : les pourcentages en ligne du tableau croisé, colorés selon l'écart à la moyenne. L'AC dessine la **structure** des écarts du tableau, sans rien dire de leur **intensité** : c'est le tableau coloré, à côté, qui la donne.
 
+Dans un tableau à plusieurs variables en lignes ou en colonnes, la première de chaque côté est active, et les autres sont **supplémentaires** : placées sur les axes, sans compter dans leur construction. `tab(gss, c(relig, marital), partyid)` place les situations matrimoniales sur les axes des religions par parti. `active_vars` désigne les variables actives, celle des lignes et celle des colonnes : `correspondence_analysis(tab(gss, relig, c(partyid, race)), active_vars = c(relig, race))`. Plusieurs variables en colonnes s'analysent d'un seul tenant, leurs tableaux croisés côte à côte : `active_vars = c(relig, partyid, race)`. Une modalité seule passe en supplémentaire avec `sup_levels = c("Other eastern")`.
+
 
 ## Analyse des correspondances multiples : profils de réponses et tableau de Burt
 

@@ -88,6 +88,8 @@ ggfacto(ca, interactive = TRUE)
 
 Hover over a category to see its **profile**: its row of the crosstable, each percentage coloured by its deviation from the mean. The CA shows the **structure** of the table's deviations, and says nothing of their **size**: that is what the coloured table beside it is for.
 
+In a table of several row or column variables, the first of each is active and the others are **supplementary**, placed on the axes without taking part in them: `tab(gss, c(relig, marital), partyid)` places the marital statuses on the axes of religion by party. `active_vars` names the active ones, the row variable and the column variable: `correspondence_analysis(tab(gss, relig, c(partyid, race)), active_vars = c(relig, race))`. Several column variables are analysed side by side, as one table: `active_vars = c(relig, partyid, race)`. Single categories are set supplementary with `sup_levels = c("Other eastern")`.
+
 
 ## Multiple correspondence analysis: response patterns and the Burt table
 

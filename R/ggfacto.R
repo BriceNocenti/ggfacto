@@ -43,7 +43,7 @@
 #' made on a subset of it. A CA reads its table instead.
 #' @param sup_vars <\link[tidyr:tidyr_tidy_select]{tidy-select}> The supplementary variables, as
 #' in `tab()`: `sup_vars = c(SEX, AGE)`. For a CA, they are the table's other variables:
-#' `tab(data, c(relig, marital), c(partyid, race))`.
+#' `tab(data, c(relig, marital), c(partyid, race))`, or those `active_vars` leaves out.
 #' @param clust The clusters, made with \code{\link{hierarchical_clust}}: for an MCA or a PCA, the
 #' column of `data` that holds them (`clust = cah`); for a CA, the clusters of the levels of one
 #' margin (`clust = hierarchical_clust(res, ncp = 2, nb_clust = 4)`).
