@@ -10,7 +10,7 @@ interpret(res, ...)
 
 mca_interpret(
   res.mca,
-  axes = 1:5,
+  axes = 1:3,
   complete = FALSE,
   min_contrib = NULL,
   color = TRUE,
@@ -43,8 +43,8 @@ none, the table says \dQuote{Rows} and \dQuote{Columns}.}
 
 \item{res.mca, res.pca}{The analysis, for `mca_interpret()` and `pca_interpret()`.}
 
-\item{axes}{The axes to interpret, as an integer vector. By default, the first five of an MCA,
-two of a CA, three of a PCA.}
+\item{axes}{The axes to interpret, as an integer vector. By default the first three, whatever the
+analysis (fewer when it has fewer).}
 
 \item{complete}{For an MCA or a CA, set to \code{TRUE} for the fuller summary: each side of the
 axis gains the point's coordinate and its cos2, and the table gains the spread between the two

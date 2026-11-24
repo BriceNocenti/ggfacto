@@ -322,12 +322,20 @@ test_that("several levels of one question on one side are all kept, on continuat
   }
 })
 
+test_that("an MCA and a CA interpret their first three axes by default, fewer when they have fewer", {
+  axes_of <- function(tab) unique(sub(":.*", "", as.character(tab$Axe)))
+  expect_identical(axes_of(mca_interpret(fx_mca())), c("Axe 1", "Axe 2", "Axe 3"))
+  expect_identical(axes_of(ca_interpret(fx_ca())), c("Axe 1", "Axe 2"))
+})
+
 test_that("the MCA interpretation table is stable", {
   # n = Inf on purpose: pillar formats only the rows it shows, and a slice with no total row makes
   # color = "contrib" warn that it has no mean contribution to read.
   withr::local_options(tabxplor.print = "console")
-  expect_snapshot(print(mca_interpret(fx_mca(), axes = 1:2), n = Inf, width = Inf))
-  expect_snapshot(print(mca_interpret(fx_mca(), axes = 1:2, complete = TRUE), n = Inf, width = Inf))
+  expect_snapshot(print(mca_interpret(fx_mca(), axes = 1:2), n = Inf, width = Inf),
+                  variant = tabxplor_md_variant())
+  expect_snapshot(print(mca_interpret(fx_mca(), axes = 1:2, complete = TRUE), n = Inf, width = Inf),
+                  variant = tabxplor_md_variant())
 })
 
 # --- ca_interpret --------------------------------------------------------------------------------
@@ -375,7 +383,8 @@ test_that("ca_interpret names the margins from the matrix, or says Rows and Colu
 
 test_that("the CA interpretation table is stable", {
   withr::local_options(tabxplor.print = "console")
-  expect_snapshot(print(ca_interpret(fx_ca(), complete = TRUE), n = Inf, width = Inf))
+  expect_snapshot(print(ca_interpret(fx_ca(), complete = TRUE), n = Inf, width = Inf),
+                  variant = tabxplor_md_variant())
 })
 
 # --- pca_interpret -------------------------------------------------------------------------------
@@ -399,10 +408,8 @@ test_that("pca_interpret gives one block of three columns per axis, named as the
 
 test_that("the PCA interpretation table is stable", {
   withr::local_options(tabxplor.print = "console")
-  # WARNING: whether the eigenvalue footer's Total row is bold (and so its padding) is tabxplor's
-  #   choice, which differs between its CRAN 2.0.1 and its development build: normalised away.
   expect_snapshot(print(pca_interpret(fx_pca(), axes = 1:2), n = Inf, width = Inf),
-                  transform = function(x) gsub("-+", "-", gsub(" *\\| *", "|", gsub("\\*\\*", "", x))))
+                  variant = tabxplor_md_variant())
 })
 
 # --- the eigenvalue block ------------------------------------------------------------------------

@@ -113,7 +113,7 @@ ggfacto(mca, tea, sup_vars = c(sex, SPC), interactive = TRUE)
 The data frame is passed again, second, for the supplementary variables (in italics). Hover, and two things can be read:
 
 - the **grey points** are the **response patterns**: the people who gave exactly the same answers, sized by their number. Each one lists its answers;
-- each **category** shows its crosstables with every other active question. Together they form the **Burt table** the MCA is computed from, its deviations from the mean coloured. The data is back in view, without crossing the 18 questions two by two.
+- each **category** shows its crosstables with every other active question. Together they form the **Burt table** the MCA is computed from, its deviations from the mean coloured. The data is back in view, without crossing the 18 questions two by two. A supplementary category shows its crosstables with the active questions too.
 
 ### Clustering
 
@@ -150,6 +150,7 @@ ggfacto(mca, tea, clust = clusters)
 
 - **Survey weights**: `wt =` in all three analyses. The weights carry through to the crosstables in the tooltips.
 - **Specific MCA**: `excl =` leaves categories out of the analysis (missing values, by default). **Subpopulation**: `filter =`, or `filter()` in the pipe, then the whole data frame passed to `ggfacto()`.
+- **Projections**: `proj = c("tea shop", "chain store")` draws, for a few categories, their projection on the two axes, down to their coordinate: that is how a point's position is read.
 - **Graphs**: they are `ggplot` objects, which you can extend with `+` before `ggi()`. `ggsave2()` saves them, and `ggmca_3d()` and `ggpca_3d()` draw them in three dimensions.
 - The coordinates of the individuals are added to the data frame with `mutate(axis1 = axis_coord(mca, 1))`, just like the clusters.
 

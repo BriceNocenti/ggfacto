@@ -69,8 +69,9 @@
 #' \code{\link{ggi}} makes it. By default, a \pkg{ggplot2} graph, to which elements can be added
 #' with `+`, before passing it to \code{\link{ggi}}.
 #' @param ... Further arguments of the analysis's own graph function, which document them:
-#' \code{\link{ggmca}} (such as `tooltip_vars`, `max_profiles`, `color_groups`), \code{\link{ggca}}
-#' (`show_sup`, `uppercase`, `tooltips`) or \code{\link{ggpca}}.
+#' \code{\link{ggmca}} (such as `tooltip_vars`, `max_profiles`, `color_groups`, and `proj`, the
+#' projections of some levels on the axes), \code{\link{ggca}} (`show_sup`, `uppercase`,
+#' `tooltips`, `proj`) or \code{\link{ggpca}}.
 #'
 #' @details An argument that an analysis does not take stops with an explanation: `data`,
 #' `sup_vars`, `profiles`, `active_tables` and `ellipses` for a CA, `active_tables` for a PCA.
@@ -108,8 +109,9 @@ ggfacto <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse = N
 #' @export
 #' @noRd
 ggfacto.MCA <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse = NULL,
-                        type = "text", profiles = TRUE, active_tables = "active", ellipses = NULL,
-                        title, xlim, ylim, text_size = 3.5, size_scale_max = NULL, lang = NULL,
+                        type = "text", profiles = TRUE, active_tables = c("active", "sup"),
+                        ellipses = NULL, title, xlim, ylim, text_size = 3.5,
+                        size_scale_max = NULL, lang = NULL,
                         interactive = FALSE, ...) {
   graph_out(ggmca(res, data, sup_vars = {{ sup_vars }}, clust = {{ clust }},
                   active_tables = active_tables, axes = axes, axes_reverse = axes_reverse,

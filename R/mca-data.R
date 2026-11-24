@@ -177,12 +177,13 @@ mca_ingress <- function(expr, env, data, active_vars, wt, excl, ncp, graph, filt
 #' (a factor), or weighted mean (a number), is added at the top of the tooltips.
 #' @param tooltip_vars <\link[tidyr:tidyr_tidy_select]{tidy-select}> Variables whose levels are all
 #' added at the bottom of the tooltips.
-#' @param active_tables The coloured crosstabs shown in the tooltips. `"active"`, the default,
-#' crosses each active variable with the others: it is the Burt table the analysis was computed
-#' from, so a level at the edge of the cloud shows many colours and one near the centre few.
-#' `"sup"` crosses each supplementary variable with the active ones, `c("active", "sup")` does both,
-#' and `NULL` none. Percentages are coloured blue when over-represented and red when
-#' under-represented, as in \code{tabxplor::tab(color = "diff")}.
+#' @param active_tables The coloured crosstabs shown in the tooltips. `"active"` crosses each
+#' active variable with the others: it is the Burt table the analysis was computed from, so a level
+#' at the edge of the cloud shows many colours and one near the centre few. `"sup"` crosses each
+#' supplementary variable, and each cluster, with the active ones. The default,
+#' `c("active", "sup")`, does both, so that every level of the graph shows its crosstab; `NULL`
+#' shows none. Percentages are coloured blue when over-represented and red when under-represented,
+#' as in \code{tabxplor::tab(color = "diff")}.
 #' @param axes The axes to print, as a numeric vector of length 2.
 #' @param axes_names Names of all the axes (not just the two selected ones),
 #' as a character vector.
@@ -272,6 +273,10 @@ mca_ingress <- function(expr, env, data, active_vars, wt, excl, ncp, graph, filt
 #' @param use_theme By default, a specific \code{ggplot2} theme is used.
 #' Set to \code{FALSE} to customize your own \code{\link[ggplot2:theme]{theme}}.
 #' @param get_data Returns the data frame to create the plot instead of the plot itself.
+#' @param proj Draws, for good, the projections of some levels on the two axes: from each point a
+#' dashed line to each axis, ending on its coordinate there. The names of the levels as the graph
+#' prints them, as in `proj = c("Fillon", "Abstention")`, or `TRUE` for all of them. By default,
+#' none.
 #' @param lang \code{NULL} (the session's language), \code{"en"} or \code{"fr"}: the language of
 #' the tooltips and of the axis titles.
 #'
@@ -309,7 +314,8 @@ mca_ingress <- function(expr, env, data, active_vars, wt, excl, ncp, graph, filt
 #'   type = "facets", ellipses = 0.5, profiles = TRUE)
 #' }
 ggmca <-
-  function(res.mca, data, sup_vars, active_tables = "active", tooltip_vars_1lv, tooltip_vars,
+  function(res.mca, data, sup_vars, active_tables = c("active", "sup"), tooltip_vars_1lv,
+           tooltip_vars,
            axes = c(1,2), axes_names = NULL, axes_reverse = NULL,
            type = c("text", "labels", "points", "active_vars_only", "facets"),
 
@@ -328,7 +334,7 @@ ggmca <-
            scale_color_light = material_colors_light(),
            scale_color_dark  = material_colors_dark(),
            text_size = 3.5, size_scale_max = NULL, dist_labels = c("auto", 0.04),
-           right_margin = 0, use_theme = TRUE, get_data = FALSE, lang = NULL,
+           right_margin = 0, use_theme = TRUE, get_data = FALSE, proj = NULL, lang = NULL,
            dat, cah, cah_color_groups
   ) {
     # Renamed in 0.4.0; they sit last so no positional call can reach them.
@@ -364,7 +370,7 @@ ggmca <-
                scale_color_dark  = scale_color_dark,
                text_size = text_size, size_scale_max = size_scale_max,
                dist_labels = dist_labels, right_margin = right_margin,
-               use_theme = use_theme, get_data = get_data
+               use_theme = use_theme, get_data = get_data, proj = proj
     )
   }
 
@@ -375,7 +381,8 @@ ggmca <-
 #'  with `sup_vars`), `res`, `clust` and `lang`.
 #' @export
 ggmca_data <-
-  function(res.mca, data, sup_vars, active_tables = "active", tooltip_vars_1lv, tooltip_vars,
+  function(res.mca, data, sup_vars, active_tables = c("active", "sup"), tooltip_vars_1lv,
+           tooltip_vars,
 
            color_groups = "^.{0}", clust_color_groups =  "^.+$",
            keep_levels, discard_levels, cleannames = TRUE,

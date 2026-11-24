@@ -1,6 +1,9 @@
-# ggfacto (development version)
+# ggfacto 0.5.0
 
 * `correspondence_analysis()`: `active_vars` chooses the active variables of the table, several in a margin making a juxtaposed table; `sup_levels` sets single levels supplementary.
+* `ggfacto()` (through `ggmca()` and `ggca()`): `proj =` draws the projections of some levels on the two axes, ending on their coordinates (`proj = c("HEC", "ENS Ulm")`, or `TRUE` for all).
+* In an MCA graph, the tooltip of a supplementary level, or of a cluster, now shows its crosstab with the active variables: `active_tables = c("active", "sup")` is the default.
+* `interpret()` shows the first three axes by default, for an MCA and a CA as for a PCA.
 
 # ggfacto 0.4.0
 

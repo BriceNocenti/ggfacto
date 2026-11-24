@@ -113,7 +113,7 @@ ggfacto(acm, tea, sup_vars = c(sex, SPC), interactive = TRUE)
 La base de données est redonnée en second argument, pour les variables supplémentaires (en italique). Deux choses se lisent au survol :
 
 - les **points gris** sont les **profils de réponses** : les personnes qui ont donné exactement les mêmes réponses, leur taille disant leur nombre. Chacun affiche ses réponses ;
-- chaque **modalité** affiche ses tableaux croisés avec toutes les autres questions actives : c'est le **tableau de Burt** sur lequel l'ACM est calculée, ses écarts à la moyenne colorés. On revient ainsi aux données sans croiser les 18 questions deux à deux.
+- chaque **modalité** affiche ses tableaux croisés avec toutes les autres questions actives : c'est le **tableau de Burt** sur lequel l'ACM est calculée, ses écarts à la moyenne colorés. On revient ainsi aux données sans croiser les 18 questions deux à deux. Une modalité supplémentaire affiche, elle aussi, ses tableaux croisés avec les questions actives.
 
 ### Classification
 
@@ -150,6 +150,7 @@ ggfacto(acm, tea, clust = classes)
 
 - **Pondération** : `wt =` dans les trois analyses ; les poids passent jusqu'aux tableaux des bulles d'information.
 - **ACM spécifique** : `excl =` écarte des modalités (par défaut, les valeurs manquantes) ; **sous-population** : `filter =`, ou `filter()` dans le pipe, puis la base entière redonnée à `ggfacto()`.
+- **Projections** : `proj = c("tea shop", "chain store")` trace, pour quelques modalités, leur projection sur les deux axes, jusqu'à leur coordonnée : c'est ainsi que se lit la position d'un point.
 - **Graphiques** : ce sont des `ggplot`, que l'on complète avec `+` avant `ggi()` ; `ggsave2()` les enregistre ; `ggmca_3d()` et `ggpca_3d()` les dessinent en trois dimensions.
 - Les coordonnées des individus s'ajoutent à la base avec `mutate(axe1 = axis_coord(acm, 1))`, comme les classes.
 

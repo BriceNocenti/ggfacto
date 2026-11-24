@@ -77,8 +77,9 @@ the tooltips and of the axis titles.}
 with `+`, before passing it to \code{\link{ggi}}.}
 
 \item{...}{Further arguments of the analysis's own graph function, which document them:
-\code{\link{ggmca}} (such as `tooltip_vars`, `max_profiles`, `color_groups`), \code{\link{ggca}}
-(`show_sup`, `uppercase`, `tooltips`) or \code{\link{ggpca}}.}
+\code{\link{ggmca}} (such as `tooltip_vars`, `max_profiles`, `color_groups`, and `proj`, the
+projections of some levels on the axes), \code{\link{ggca}} (`show_sup`, `uppercase`,
+`tooltips`, `proj`) or \code{\link{ggpca}}.}
 }
 \value{
 A \code{\link[ggplot2:ggplot]{ggplot}} object, or an html widget with

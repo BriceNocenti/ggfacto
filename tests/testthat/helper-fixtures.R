@@ -136,6 +136,19 @@ fx_pd_profiles <- function() fx_pd("profiles", fx_mca(), fx_tea(), profiles = TR
 fx_pd_clust    <- function() fx_pd("clust",    fx_mca(), fx_tea_clust(),
                                  clust = "clust", profiles = TRUE)
 
+# --- snapshot variants ---------------------------------------------------------------------------
+
+# WARNING: an interpretation table's eigenvalue footer is printed by tabxplor's markdown writer, and
+#   its layout (header rows, the bold Total, the closing note) differs between tabxplor's CRAN
+#   release and its development build. The four interpretation snapshots keep one file per layout,
+#   under _snaps/<variant>/: the probe reads the layout itself, not a version number, which both
+#   builds share.
+tabxplor_md_variant <- function() fx("md_variant", function() {
+  withr::local_options(tabxplor.print = "console")
+  out <- utils::capture.output(print(mca_interpret(fx_mca(), axes = 1), n = Inf, width = Inf))
+  if (any(grepl("**Note**", out, fixed = TRUE))) "tabxplor-md-dev" else "tabxplor-md-cran"
+})
+
 # --- drawing -----------------------------------------------------------------------------------
 
 # Rscript writes Rplots.pdf into the working directory whenever a plot prints with no device open,
