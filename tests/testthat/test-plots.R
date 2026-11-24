@@ -412,6 +412,9 @@ test_that("proj follows axes_reverse, writes a decimal comma in French, and take
   fr <- quietly(ggmca(fx_mca(), fx_tea(), proj = "breakfast", lang = "fr",
                       get_data = TRUE))$projections_coord
   expect_true(all(grepl(",", fr$label, fixed = TRUE)))
+  # a CA prints its column levels in uppercase, and a level is named as the data writes it
+  col_lv <- as.character(fx_ca()$call$X |> colnames())[1]
+  expect_equal(nrow(quietly(ggca(fx_ca(), proj = col_lv, get_data = TRUE))$projections_coord), 2L)
   all_lv <- quietly(ggca(fx_ca(), proj = TRUE, get_data = TRUE))
   expect_equal(nrow(all_lv$projections_coord), 2L * nrow(all_lv$vars_data))
 })

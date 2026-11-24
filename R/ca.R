@@ -461,9 +461,9 @@ ca_clusters <- function(clust, lv) {
 #' @param scale_color_light,scale_color_dark The colours of the points and of the names.
 #' @param get_data Returns the data frames the graph is drawn from, instead of the graph.
 #' @param proj Draws, for good, the projections of some levels on the two axes: from each point a
-#' dashed line to each axis, ending on its coordinate there. The names of the levels as the graph
-#' prints them, as in `proj = c("HEC", "ENS Ulm")`, or `TRUE` for all of them. By default,
-#' none.
+#' dashed line to each axis, ending on its coordinate there. The names of the levels, as the data
+#' or the graph writes them (case is ignored), as in `proj = c("HEC", "ENS Ulm")`, or `TRUE`
+#' for all of them. By default, none.
 #' @param lang \code{NULL} (the session's language), \code{"en"} or \code{"fr"}.
 #' @param rowtips_subtitle,coltips_subtitle,rowcolor_numbers,colcolor_numbers,filter Deprecated.
 #' A tooltip is headed by its variables' names; \code{color_groups = "^.{2}"} replaces

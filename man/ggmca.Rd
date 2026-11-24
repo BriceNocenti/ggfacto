@@ -254,9 +254,9 @@ Set to \code{FALSE} to customize your own \code{\link[ggplot2:theme]{theme}}.}
 \item{get_data}{Returns the data frame to create the plot instead of the plot itself.}
 
 \item{proj}{Draws, for good, the projections of some levels on the two axes: from each point a
-dashed line to each axis, ending on its coordinate there. The names of the levels as the graph
-prints them, as in `proj = c("Fillon", "Abstention")`, or `TRUE` for all of them. By default,
-none.}
+dashed line to each axis, ending on its coordinate there. The names of the levels, as the data
+or the graph writes them (case is ignored), as in `proj = c("Fillon", "Abstention")`, or `TRUE`
+for all of them. By default, none.}
 
 \item{lang}{\code{NULL} (the session's language), \code{"en"} or \code{"fr"}: the language of
 the tooltips and of the axis titles.}

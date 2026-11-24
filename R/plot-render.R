@@ -334,13 +334,15 @@ ggmca_plot <- function(plot_data,
 projection_layers <- function(vars_data, proj, d1, d2, text_size, lg) {
   if (is.null(proj) || isFALSE(proj) || length(proj) == 0) return(list(layers = NULL, data = NULL))
   pts <- if (isTRUE(proj)) vars_data else {
+    # WARNING: case is ignored -- a CA prints its column levels in uppercase (`uppercase`), and a
+    #   level is named as the data writes it. toupper() on both sides, as ggca() itself uses.
     proj    <- as.character(proj)
-    unknown <- setdiff(proj, vars_data$lvs)
+    unknown <- proj[!toupper(proj) %in% toupper(vars_data$lvs)]
     if (length(unknown) != 0) stop(
       "`proj` names no drawn level: \"", str_c(unknown, collapse = "\", \""), "\". ",
       "The levels are written as the graph prints them, for example \"",
       str_c(utils::head(unique(vars_data$lvs), 3), collapse = "\", \""), "\".", call. = FALSE)
-    vars_data[vars_data$lvs %in% proj, ]
+    vars_data[toupper(vars_data$lvs) %in% toupper(proj), ]
   }
   x <- pts[[d1]]
   y <- pts[[d2]]
