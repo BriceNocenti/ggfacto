@@ -4,6 +4,7 @@
 * `ggfacto()` (through `ggmca()` and `ggca()`): `proj =` draws the projections of some levels on the two axes, ending on their coordinates (`proj = c("HEC", "ENS Ulm")`, or `TRUE` for all).
 * In an MCA graph, the tooltip of a supplementary level, or of a cluster, now shows its crosstab with the active variables: `active_tables = c("active", "sup")` is the default.
 * `interpret()` shows the first three axes by default, for an MCA and a CA as for a PCA.
+* An object holding the names of variables (`vars <- c("A", "B")`) is read as they are, without `all_of()`, by `multiple_correspondence_analysis()`, `principal_component_analysis()`, `clust_tab(row_vars =)` and `ggfacto(sup_vars =)`.
 
 # ggfacto 0.4.0
 

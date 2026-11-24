@@ -42,8 +42,8 @@ PCA2(
 which rows it used, so that \code{\link{ggpca}}, \code{\link{hierarchical_clust}} or
 \code{\link{is_in_analysis}} can be given the whole data frame afterwards.}
 
-\item{active_vars}{<\link[tidyr:tidyr_tidy_select]{tidy-select}> The names
-of the active variables.}
+\item{active_vars}{<\link[tidyr:tidyr_tidy_select]{tidy-select}> The active variables, as in
+`tab()`, or an object holding their names, without `all_of()`.}
 
 \item{wt}{<\link[tidyr:tidyr_tidy_select]{tidy-select}> The weight variable, if any.}
 

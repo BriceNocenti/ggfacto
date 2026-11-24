@@ -31,7 +31,8 @@ was made on a subset of it: only the rows the analysis used are described.}
 as a bare name or a string.}
 
 \item{row_vars}{<\link[tidyr:tidyr_tidy_select]{tidy-select}> The variables to describe the
-clusters with: by default, the active variables of the analysis. Numeric ones become mean rows,
+clusters with, as in `tab()`, or an object holding their names: by default, the active variables
+of the analysis. Numeric ones become mean rows,
 unless `shape` (passed on to \code{tabxplor::tab()}) cuts them into levels, e.g.
 `shape = "sd_bands"`, or `shape = c(AGE = "quintiles")` for that one.}
 

@@ -390,7 +390,8 @@ clust_tree_caption <- function(k, between, ncp, lang = NULL) {
 #' @param clust The variable with the clusters, typically made with \code{\link{hierarchical_clust}},
 #' as a bare name or a string.
 #' @param row_vars <\link[tidyr:tidyr_tidy_select]{tidy-select}> The variables to describe the
-#' clusters with: by default, the active variables of the analysis. Numeric ones become mean rows,
+#' clusters with, as in `tab()`, or an object holding their names: by default, the active variables
+#' of the analysis. Numeric ones become mean rows,
 #' unless `shape` (passed on to \code{tabxplor::tab()}) cuts them into levels, e.g.
 #' `shape = "sd_bands"`, or `shape = c(AGE = "quintiles")` for that one.
 #' @param pct `"col"` (default) reads each cluster as a distribution: of the people in this cluster,
@@ -463,7 +464,7 @@ clust_tab <- function(res, data, clust, row_vars, pct = "col", excl = NA, color 
   row_vars <- if (missing(row_vars)) {
     view$vars
   } else {
-    names(tidyselect::eval_select(rlang::enquo(row_vars), data))
+    select_vars(rlang::enquo(row_vars), data)
   }
 
   w  <- fit_weights(if (is_mca(res)) view else res)

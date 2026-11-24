@@ -169,8 +169,10 @@ quo_given <- function(quo) {
 }
 
 # The column names a <tidy-select> argument names in `data`, as in tab(). A symbol holding a
-# character vector (`sup_vars = my_vars`) reads as all_of(), silently: it is how such arguments
-# took strings before they took bare names.
+# character vector (`sup_vars = my_vars`) reads as all_of(), silently: the course writes its lists
+# of variables once, in an object, and passes it to the analysis, the graph and clust_tab() alike.
+# DESIGN: every selector of the package goes through here -- active_vars, sup_vars, row_vars --, so
+#   that one object of names works everywhere, without all_of() and without tidyselect's notice.
 select_vars <- function(quo, data) {
   if (!quo_given(quo)) return(character())
   expr <- rlang::quo_get_expr(quo)

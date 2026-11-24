@@ -527,3 +527,24 @@ test_that("ca_interpret names the two margins a correspondence_analysis kept", {
   expect_true(any(grepl("race", txt, fixed = TRUE)))
   expect_false(any(grepl("Rows", txt, fixed = TRUE)))
 })
+
+
+test_that("an object holding the names of the variables works everywhere, without all_of()", {
+  # The course writes its lists once, in an object, and passes it to the analysis, the graph and
+  # clust_tab(): no all_of(), and none of tidyselect's notices about an external vector.
+  local_null_device()
+  vars <- fx_active()
+  sup  <- c("SPC", "sex")
+  expect_no_warning(by_obj <- multiple_correspondence_analysis(fx_tea(), vars))
+  expect_equal(by_obj$eig, fx_mca()$eig)
+  expect_no_warning(pd <- suppressMessages(ggmca_data(by_obj, fx_tea(), sup_vars = sup)))
+  expect_setequal(setdiff(unique(pd$vars_data$vars[pd$vars_data$role == "sup"]), NA), sup)
+  d <- fx_tea_clust()
+  expect_no_warning(t1 <- clust_tab(fx_mca(), d, clust, row_vars = sup, pct = "row"))
+  expect_identical(t1, clust_tab(fx_mca(), d, clust, row_vars = c(SPC, sex), pct = "row"))
+  cars <- fx_cars()
+  pv   <- fx_pca_vars()
+  expect_no_warning(p1 <- principal_component_analysis(cars, pv))
+  expect_equal(p1$eig, principal_component_analysis(cars, c(mpg, disp, hp, drat, wt, qsec))$eig)
+})
+

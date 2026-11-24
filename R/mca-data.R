@@ -39,7 +39,9 @@
 #'  `data |> dplyr::filter(...) |> multiple_correspondence_analysis(...)`: the analysis then
 #'  remembers which rows it used, so that \code{\link{ggmca}}, \code{\link{hierarchical_clust}} or
 #'  \code{\link{is_in_analysis}} can be given the whole data frame afterwards.
-#' @param active_vars <\link[tidyr:tidyr_tidy_select]{tidy-select}> The active variables.
+#' @param active_vars <\link[tidyr:tidyr_tidy_select]{tidy-select}> The active variables, as in
+#' `tab()`: `c(A, B, C)`, or an object holding their names (`vars <- c("A", "B", "C")`), without
+#' `all_of()`.
 #' @param wt <\link[tidyr:tidyr_tidy_select]{tidy-select}> The weight variable, if any.
 #' @param excl The levels to exclude from the calculation of the axes (specific multiple
 #'  correspondence analysis), matched exactly by name. The missing values of each active variable
@@ -115,7 +117,7 @@ mca_ingress <- function(expr, env, data, active_vars, wt, excl, ncp, graph, filt
   stopifnot(length(wt) < 2)
   wt_name <- if (length(wt) != 0) names(wt)
 
-  active_vars <- names(tidyselect::eval_select(active_vars, data))
+  active_vars <- select_vars(active_vars, data)
   if (length(active_vars) < 2) stop(
     "An MCA needs at least two active variables.", call. = FALSE)
   indexed <- intersect(...names(), c("ind.sup", "quali.sup", "quanti.sup", "tab.disj", "row.w"))
