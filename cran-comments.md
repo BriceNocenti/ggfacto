@@ -5,16 +5,16 @@ Minor update: new arguments for correspondence analysis and graphs, and richer t
 ## Test environments
 * local WSL2 Ubuntu install, R 4.6.1
 
-* github Actions (PR merge) : <FILL>
+* github Actions (PR merge) : [https://github.com/BriceNocenti/ggfacto/actions/runs/47299311387](https://github.com/BriceNocenti/ggfacto/actions/runs/47299311387)
   - macOS, R-release
   - Microsoft Windows Server, R-release
   - Ubuntu Linux LTS, R-devel
   - Ubuntu Linux LTS, R-release
   - Ubuntu Linux LTS, R-oldrel-1
 
-* win-builder (R-devel): <FILL>
+* win-builder (R-devel): [https://win-builder.r-project.org/20Rwby9aM3tB/](https://win-builder.r-project.org/20Rwby9aM3tB/)
 
-* rhub: <FILL>
+* rhub: [https://github.com/BriceNocenti/ggfacto/actions/runs/47301036435](https://github.com/BriceNocenti/ggfacto/actions/runs/47301036435)
   Platforms run: nold, atlas, mkl, donttest, ubuntu-next, ubuntu-release.
 
 ## R CMD check results
@@ -25,13 +25,13 @@ Minor update: new arguments for correspondence analysis and graphs, and richer t
   - No Error, no Warning, no Note.
 
 * github Actions :
-  - <FILL>
+  - No Error, no Warning, no Note.
 
 * win-builder
-  - <FILL>
+  - No Error, no Warning, no Note.
 
 * rhub
-  - <FILL>
+  - No Error, no Warning, no Note.
 
 ## Downstream dependencies
 There are currently no downstream dependencies for this package.
