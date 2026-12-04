@@ -101,6 +101,20 @@ main ul > li > p:first-child, main ol > li > p:first-child { margin-top: 0; }
 main li ul > li,            main li ol > li            { margin-top: 0; }
 main li ul > li > p:first-child, main li ol > li > p:first-child { margin-top: 0.5rem; }
 main nav ul > li                                       { margin-top: 0; }
+/* A code block under an item also forces its list loose: the copyable notes of a formations_stat
+ * sheet, one line to paste into a table's `subtext` under its list of variables. Only the block
+ * makes the list loose there, not the author, so that list keeps the tight rhythm of the others,
+ * and the block sits close under the item that introduces it.
+ * WARNING: Quarto wraps a block that carries a copy button in `div.code-copy-outer-scaffold`; pkgdown
+ * does not. Both shapes are named, or the rule silently matches nothing under Quarto. The `> li`
+ * pair beats Quarto's own `ul > li:not(:has(> p)) > ul > li:has(> p)`, which spaces such items 1rem.
+ */
+main li ul:has(> li > div.sourceCode, > li > div.code-copy-outer-scaffold) > li,
+main li ol:has(> li > div.sourceCode, > li > div.code-copy-outer-scaffold) > li,
+main li ul:has(> li > div.sourceCode, > li > div.code-copy-outer-scaffold) > li > p:first-child,
+main li ol:has(> li > div.sourceCode, > li > div.code-copy-outer-scaffold) > li > p:first-child { margin-top: 0; }
+main li > div.sourceCode,
+main li > div.code-copy-outer-scaffold > div.sourceCode { margin-top: 0.2rem; margin-bottom: 0.4rem; }
 
 /* -- the heading voice -----------------------------------------------------------------------------
  * The family is DejaVu Sans with a real fallback stack: the same first choice tab_css() makes for
@@ -140,6 +154,16 @@ h3, h4, h5, h6 { opacity: 1; }
 .footnote     { font-size: 80%; line-height: 1.2; padding-left: 6px; padding-bottom: 8px; }
 .compact-list p { margin-top: -4px; margin-bottom: -2px; }
 
+/* A « Champ / Source » note written right under a table belongs to it: the M1 courses write it in
+ * markdown, not in `subtext =`. The table's own air -- the 1.2em bottom margin tabxplor gives its
+ * `.tx-scrollbox`, so that two tables never touch -- would detach the note, and so would the top
+ * margin of the note's first paragraph. Both go, there and only there: a table with no note keeps
+ * its air. The air is not lost but MOVED under the note (1.2rem, the table's own 1.2em at body
+ * size), so that the table and its note read as one block, well apart from what follows.        */
+.cell:has(+ .footnote) .tx-scrollbox { margin-bottom: 0.3em; }
+.cell + .footnote > p:first-child     { margin-top: 0; }
+.cell + .footnote                     { margin-bottom: 1.2rem; }
+
 /* -- an aside that borrows an annotation colour --------------------------------------------------
  * `::: {.encadre couleur="concept"}` in a course gives its box the colour of an annotation: the
  * border AND the title band. The webexercises filter lifts the word onto the frame as
@@ -166,7 +190,9 @@ html[data-bs-theme="dark"], body.quarto-dark,
   --webex-accent: color-mix(in oklch, var(--bord, currentColor),
                             black calc(var(--shade, 24%) * var(--tx-band-light, 1)));
 }
-:is(.webex-box, .webex-inset)[data-couleur="prob"]        { --bord: var(--problematique); }
+:is(.webex-box, .webex-inset):is([data-couleur="prob"], [data-couleur="problematique"]) {
+  --bord: var(--problematique);
+}
 :is(.webex-box, .webex-inset)[data-couleur="resultat"]    { --bord: var(--resultat); --shade: 28%; }
 :is(.webex-box, .webex-inset)[data-couleur="structure"]   { --bord: var(--structure); }
 :is(.webex-box, .webex-inset)[data-couleur="reference"]   { --bord: var(--reference); }
@@ -234,6 +260,15 @@ main table.table:not(.tabxplor-tab) > tbody > tr:nth-child(even) > *,
 .questionnaire tbody tr:nth-child(even) td             { background-color: var(--tx-zebra); }
 main table.table:not(.tabxplor-tab) > tbody > tr:nth-child(even) > * { --bs-table-bg-type: transparent; }
 
+/* -- bold inside a tabxplor table: weight, not hue ------------------------------------------------
+ * The dark theme paints prose bold in the highlight gold (the palette's `bold` slot). A tabxplor
+ * legend bolds its "Champ :" / "Source :" labels, and in gold they read as a result or a warning.
+ * Inside a table, bold keeps the colour of the text around it -- in either mode, hence here.
+ * WARNING: `:is(table, div)` is load-bearing. It lifts the rule to (0,1,2), above the pkgdown
+ *   `[data-bs-theme=dark] strong` (0,1,1) that it would otherwise tie, and lose on source order.  */
+:is(table, div).tabxplor-tab :is(strong, b),
+.tabxplor-caption :is(strong, b)                        { color: inherit; }
+
 /* The variable name is the key a student types, so it stays legible but never leads the eye. */
 .questionnaire .q-var   { white-space: nowrap; opacity: 0.85; }
 .questionnaire .q-item  { padding-right: 1.6rem; }
@@ -260,6 +295,25 @@ main table.table:not(.tabxplor-tab) > tbody > tr:nth-child(even) > * { --bs-tabl
   font-size:                 1rem;
   text-decoration:           underline solid var(--highlight, currentColor) 3px;
   text-decoration-skip-ink:  none;
+}
+
+/* -- the author's line, under the title ------------------------------------------------------------
+ * Written by _extensions/txtheme/auteur.lua right after the first H1 of a page that has no `title:`
+ * -- a session page, whose title is that H1. One row: the name on the left, and whatever a script
+ * puts on the right (webexercises' reset button), wrapping under it when the page is narrow. The
+ * name is in the page's secondary ink: it says who, and nothing more.                            */
+.txtheme-byline {
+  display:         flex;
+  flex-wrap:       wrap;
+  align-items:     center;
+  justify-content: space-between;
+  gap:             0.5rem 1.5rem;
+  margin:          -0.25rem 0 1.4rem;
+}
+.txtheme-byline > p { margin: 0; }
+.txtheme-author {
+  color:     var(--bs-secondary-color, currentColor);
+  font-size: 0.95em;
 }
 
 /* -- the light/dark switch -------------------------------------------------------------------------
@@ -307,3 +361,7 @@ main table.table:not(.tabxplor-tab) > tbody > tr:nth-child(even) > * { --bs-tabl
  * translation is a `:lang()` rule and not a branch in a script.                                  */
 :root         { --txtheme-toggle-title: "Light and dark mode"; }
 :root:lang(fr) { --txtheme-toggle-title: "Mode clair et mode sombre"; }
+
+/* A chart inlined by figures.lua (txtheme::tx_save_svg(), tx_knitr_figures()): an SVG whose colours
+   follow the mode, shown at its own size and never wider than the column. */
+svg.tx-fig { display: block; max-width: 100%; height: auto; margin: .5em auto; }

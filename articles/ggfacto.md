@@ -143,6 +143,16 @@ each percentage coloured by its deviation from the mean. The CA shows
 the **structure** of the table’s deviations, and says nothing of their
 **size**: that is what the coloured table beside it is for.
 
+In a table of several row or column variables, the first of each is
+active and the others are **supplementary**, placed on the axes without
+taking part in them: `tab(gss, c(relig, marital), partyid)` places the
+marital statuses on the axes of religion by party. `active_vars` names
+the active ones, the row variable and the column variable:
+`correspondence_analysis(tab(gss, relig, c(partyid, race)), active_vars = c(relig, race))`.
+Several column variables are analysed side by side, as one table:
+`active_vars = c(relig, partyid, race)`. Single categories are set
+supplementary with `sup_levels = c("Other eastern")`.
+
 ## Multiple correspondence analysis: response patterns and the Burt table
 
 An MCA analyses several questions at once. The `tea` survey of
@@ -184,7 +194,8 @@ The data frame is passed again, second, for the supplementary variables
 - each **category** shows its crosstables with every other active
   question. Together they form the **Burt table** the MCA is computed
   from, its deviations from the mean coloured. The data is back in view,
-  without crossing the 18 questions two by two.
+  without crossing the 18 questions two by two. A supplementary category
+  shows its crosstables with the active questions too.
 
 ### Clustering
 
@@ -240,6 +251,9 @@ ggfacto(mca, tea, clust = clusters)
   [`filter()`](https://rdrr.io/r/stats/filter.html) in the pipe, then
   the whole data frame passed to
   [`ggfacto()`](https://bricenocenti.github.io/ggfacto/reference/ggfacto.md).
+- **Projections**: `proj = c("tea shop", "chain store")` draws, for a
+  few categories, their projection on the two axes, down to their
+  coordinate: that is how a point’s position is read.
 - **Graphs**: they are `ggplot` objects, which you can extend with `+`
   before
   [`ggi()`](https://bricenocenti.github.io/ggfacto/reference/ggi.md).

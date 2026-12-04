@@ -143,6 +143,19 @@ ligne du tableau croisé, colorés selon l’écart à la moyenne. L’AC
 dessine la **structure** des écarts du tableau, sans rien dire de leur
 **intensité** : c’est le tableau coloré, à côté, qui la donne.
 
+Dans un tableau à plusieurs variables en lignes ou en colonnes, la
+première de chaque côté est active, et les autres sont
+**supplémentaires** : placées sur les axes, sans compter dans leur
+construction. `tab(gss, c(relig, marital), partyid)` place les
+situations matrimoniales sur les axes des religions par parti.
+`active_vars` désigne les variables actives, celle des lignes et celle
+des colonnes :
+`correspondence_analysis(tab(gss, relig, c(partyid, race)), active_vars = c(relig, race))`.
+Plusieurs variables en colonnes s’analysent d’un seul tenant, leurs
+tableaux croisés côte à côte : `active_vars = c(relig, partyid, race)`.
+Une modalité seule passe en supplémentaire avec
+`sup_levels = c("Other eastern")`.
+
 ## Analyse des correspondances multiples : profils de réponses et tableau de Burt
 
 Une ACM croise plusieurs questions à la fois. Nous prenons l’enquête
@@ -185,7 +198,9 @@ supplémentaires (en italique). Deux choses se lisent au survol :
 - chaque **modalité** affiche ses tableaux croisés avec toutes les
   autres questions actives : c’est le **tableau de Burt** sur lequel
   l’ACM est calculée, ses écarts à la moyenne colorés. On revient ainsi
-  aux données sans croiser les 18 questions deux à deux.
+  aux données sans croiser les 18 questions deux à deux. Une modalité
+  supplémentaire affiche, elle aussi, ses tableaux croisés avec les
+  questions actives.
 
 ### Classification
 
@@ -240,6 +255,9 @@ ggfacto(acm, tea, clust = classes)
   [`filter()`](https://rdrr.io/r/stats/filter.html) dans le pipe, puis
   la base entière redonnée à
   [`ggfacto()`](https://bricenocenti.github.io/ggfacto/reference/ggfacto.md).
+- **Projections** : `proj = c("tea shop", "chain store")` trace, pour
+  quelques modalités, leur projection sur les deux axes, jusqu’à leur
+  coordonnée : c’est ainsi que se lit la position d’un point.
 - **Graphiques** : ce sont des `ggplot`, que l’on complète avec `+`
   avant
   [`ggi()`](https://bricenocenti.github.io/ggfacto/reference/ggi.md) ;

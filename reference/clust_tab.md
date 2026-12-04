@@ -60,9 +60,10 @@ clust_tab(
 - row_vars:
 
   \<[tidy-select](https://tidyr.tidyverse.org/reference/tidyr_tidy_select.html)\>
-  The variables to describe the clusters with: by default, the active
-  variables of the analysis. Numeric ones become mean rows, unless
-  \`shape\` (passed on to
+  The variables to describe the clusters with, as in \`tab()\`, or an
+  object holding their names: by default, the active variables of the
+  analysis. Numeric ones become mean rows, unless \`shape\` (passed on
+  to
   [`tabxplor::tab()`](https://bricenocenti.github.io/tabxplor/reference/tab.html))
   cuts them into levels, e.g. \`shape = "sd_bands"\`, or \`shape = c(AGE
   = "quintiles")\` for that one.
