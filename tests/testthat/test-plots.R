@@ -386,3 +386,46 @@ test_that("a supplementary level is in italics in every graph, a cluster stays u
                                                sup_in_italic = FALSE)))))
   expect_true(any(grepl("italic", faces(ggpca(fx_pca2(), fx_cars(), sup_vars = cyl)))))
 })
+
+
+# --- proj: the projections of some levels on the two axes -----------------------------------------
+
+test_that("proj draws two dashed lines per level, ending on its coordinates", {
+  local_null_device()
+  g  <- quietly(ggmca(fx_mca(), fx_tea(), proj = "breakfast", get_data = TRUE))
+  pc <- g$projections_coord
+  vd <- g$vars_data[g$vars_data$lvs == "breakfast", ]
+  expect_equal(nrow(pc), 2L)
+  expect_equal(pc$x[1], vd$`Dim 1`, ignore_attr = TRUE)
+  expect_equal(pc$y[2], vd$`Dim 2`, ignore_attr = TRUE)
+  expect_equal(c(pc$y[1], pc$x[2]), c(0, 0))
+  # nothing is drawn unless asked
+  expect_null(quietly(ggmca(fx_mca(), fx_tea(), get_data = TRUE))$projections_coord)
+})
+
+test_that("proj follows axes_reverse, writes a decimal comma in French, and takes TRUE", {
+  local_null_device()
+  flip <- quietly(ggmca(fx_mca(), fx_tea(), proj = "breakfast", axes_reverse = 1,
+                        get_data = TRUE))$projections_coord
+  base <- quietly(ggmca(fx_mca(), fx_tea(), proj = "breakfast", get_data = TRUE))$projections_coord
+  expect_equal(flip$x0, -base$x0)
+  fr <- quietly(ggmca(fx_mca(), fx_tea(), proj = "breakfast", lang = "fr",
+                      get_data = TRUE))$projections_coord
+  expect_true(all(grepl(",", fr$label, fixed = TRUE)))
+  # a CA prints its column levels in uppercase, and a level is named as the data writes it
+  col_lv <- as.character(fx_ca()$call$X |> colnames())[1]
+  expect_equal(nrow(quietly(ggca(fx_ca(), proj = col_lv, get_data = TRUE))$projections_coord), 2L)
+  all_lv <- quietly(ggca(fx_ca(), proj = TRUE, get_data = TRUE))
+  expect_equal(nrow(all_lv$projections_coord), 2L * nrow(all_lv$vars_data))
+})
+
+test_that("proj refuses a name the graph does not print, and builds in every level type", {
+  local_null_device()
+  expect_error(quietly(ggmca(fx_mca(), fx_tea(), proj = "nope")), "proj")
+  for (t in c("text", "points", "labels")) {
+    p <- quietly(ggfacto(fx_mca(), fx_tea(), proj = "breakfast", type = t))
+    expect_s3_class(ggplot2::ggplot_build(p), "ggplot2::ggplot_built")
+  }
+  expect_s3_class(quietly(ggfacto(fx_ca(), proj = TRUE, interactive = TRUE)), "girafe")
+})
+

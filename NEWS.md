@@ -1,3 +1,11 @@
+# ggfacto 0.5.0
+
+* `correspondence_analysis()`: new `active_vars` (juxtaposed tables) and `sup_levels`.
+* `ggfacto()`: new `proj`, the projections of chosen levels on the axes.
+* MCA tooltips show the crosstabs of supplementary levels and clusters by default.
+* `interpret()` shows three axes by default.
+* Selectors take an object holding variable names, without `all_of()`.
+
 # ggfacto 0.4.0
 
 One workflow for the three analyses: the analysis, `interpret()` for its axes, `ggfacto()` for its graph, `hierarchical_clust()` for its clusters. See the guide: <https://bricenocenti.github.io/ggfacto/articles/ggfacto.html>.

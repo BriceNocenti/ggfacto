@@ -696,8 +696,8 @@ mca_interpret_data <- function(m, axes) {
 #' \code{\link{correspondence_analysis}} kept; after a bare \code{FactoMineR::CA()}, which keeps
 #' none, the table says \dQuote{Rows} and \dQuote{Columns}.
 #' @param res.mca,res.pca The analysis, for `mca_interpret()` and `pca_interpret()`.
-#' @param axes The axes to interpret, as an integer vector. By default, the first five of an MCA,
-#' two of a CA, three of a PCA.
+#' @param axes The axes to interpret, as an integer vector. By default the first three, whatever the
+#' analysis (fewer when it has fewer).
 #' @param complete For an MCA or a CA, set to \code{TRUE} for the fuller summary: each side of the
 #' axis gains the point's coordinate and its cos2, and the table gains the spread between the two
 #' sides.
@@ -765,7 +765,7 @@ interpret.default <- function(res, ...) stop(
 #' @rdname interpret
 #' @export
 mca_interpret <- function(res.mca,
-                          axes = 1:5,
+                          axes = 1:3,
                           complete = FALSE,
                           min_contrib = NULL,
                           color = TRUE,
@@ -774,6 +774,7 @@ mca_interpret <- function(res.mca,
                           lang = NULL,
                           type = NULL,
                           spread = NULL) {
+  # DESIGN: three axes by default, as for a CA and a PCA: one table to read, whatever the analysis.
   if (!is.null(spread)) complete <- renamed_arg(spread, "spread", "complete", "mca_interpret")
   model <- mca_model(res.mca)
   # an axis the fit did not keep would index past the end of `$var$coord`: it is left out
@@ -844,13 +845,16 @@ ca_interpret_data <- function(res.ca, axes, var_names) {
 # threshold and its own summary row.
 #' @keywords internal
 #' @noRd
-ca_interpret <- function(res.ca, axes = 1:2, complete = FALSE, min_contrib = NULL,
+ca_interpret <- function(res.ca, axes = 1:3, complete = FALSE, min_contrib = NULL,
                          vars = NULL, color = TRUE, eig = TRUE, n_axes = 8L, lang = NULL) {
   with_gda_lang(lang, function(lg) {
   # WARNING: FactoMineR::CA() drops `names(dimnames())` from every matrix it keeps; only
   #   correspondence_analysis() writes them back on `call$X`. Without either, the two words that are
   #   always true.
-  nm <- as.character(if (is.null(vars)) names(dimnames(res.ca$call$X)) else vars)
+  act <- res.ca$source$active
+  nm <- as.character(if (!is.null(vars)) vars else if (!is.null(act)) {
+    c(str_c(act$rows, collapse = " + "), str_c(act$cols, collapse = " + "))
+  } else names(dimnames(res.ca$call$X)))
   if (length(nm) != 2L || !all(nzchar(nm)) || anyNA(nm)) nm <- c(gettext("Rows"), gettext("Columns"))
 
   axes   <- axes[axes <= nrow(res.ca$eig)]

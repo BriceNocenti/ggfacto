@@ -1,6 +1,6 @@
-## New version 0.4.0
+## New version 0.5.0
 
-Major update: new functions for the three analyses (principal component, correspondence and multiple correspondence analysis), their interpretation tables and their clustering. The former API keeps working, through soft deprecation.
+Minor update: new arguments for correspondence analysis and graphs, and richer tooltips. No change breaks former code.
 
 ## Test environments
 * local WSL2 Ubuntu install, R 4.6.1
@@ -25,13 +25,13 @@ Major update: new functions for the three analyses (principal component, corresp
   - No Error, no Warning, no Note.
 
 * github Actions :
-  - No Error, no Warning, no Note.
+  - <FILL>
 
 * win-builder
-  - No Error, no Warning, no Note.
+  - <FILL>
 
 * rhub
-  - No Error, no Warning, no Note.
+  - <FILL>
 
 ## Downstream dependencies
 There are currently no downstream dependencies for this package.

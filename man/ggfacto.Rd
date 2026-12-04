@@ -37,7 +37,7 @@ made on a subset of it. A CA reads its table instead.}
 
 \item{sup_vars}{<\link[tidyr:tidyr_tidy_select]{tidy-select}> The supplementary variables, as
 in `tab()`: `sup_vars = c(SEX, AGE)`. For a CA, they are the table's other variables:
-`tab(data, c(relig, marital), c(partyid, race))`.}
+`tab(data, c(relig, marital), c(partyid, race))`, or those `active_vars` leaves out.}
 
 \item{clust}{The clusters, made with \code{\link{hierarchical_clust}}: for an MCA or a PCA, the
 column of `data` that holds them (`clust = cah`); for a CA, the clusters of the levels of one
@@ -77,8 +77,9 @@ the tooltips and of the axis titles.}
 with `+`, before passing it to \code{\link{ggi}}.}
 
 \item{...}{Further arguments of the analysis's own graph function, which document them:
-\code{\link{ggmca}} (such as `tooltip_vars`, `max_profiles`, `color_groups`), \code{\link{ggca}}
-(`show_sup`, `uppercase`, `tooltips`) or \code{\link{ggpca}}.}
+\code{\link{ggmca}} (such as `tooltip_vars`, `max_profiles`, `color_groups`, and `proj`, the
+projections of some levels on the axes), \code{\link{ggca}} (`show_sup`, `uppercase`,
+`tooltips`, `proj`) or \code{\link{ggpca}}.}
 }
 \value{
 A \code{\link[ggplot2:ggplot]{ggplot}} object, or an html widget with

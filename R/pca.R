@@ -29,8 +29,8 @@
 #'  `data |> dplyr::filter(...) |> principal_component_analysis(...)`: the analysis then remembers
 #'  which rows it used, so that \code{\link{ggpca}}, \code{\link{hierarchical_clust}} or
 #'  \code{\link{is_in_analysis}} can be given the whole data frame afterwards.
-#' @param active_vars <\link[tidyr:tidyr_tidy_select]{tidy-select}> The names
-#'  of the active variables.
+#' @param active_vars <\link[tidyr:tidyr_tidy_select]{tidy-select}> The active variables, as in
+#'  `tab()`, or an object holding their names, without `all_of()`.
 #' @param wt <\link[tidyr:tidyr_tidy_select]{tidy-select}> The weight variable, if any.
 #' @param col.w The weights of the columns, as a numeric vector of the same
 #' length than `active_vars.`
@@ -76,7 +76,7 @@ principal_component_analysis <- function(data, active_vars, wt, col.w = NULL, in
   wt     <- select_vars(rlang::enquo(wt), data)
   stopifnot(length(wt) <= 1)
   wt_name <- if (length(wt) != 0) wt
-  active_vars <- names(tidyselect::eval_select(rlang::enquo(active_vars), data))
+  active_vars <- select_vars(rlang::enquo(active_vars), data)
 
   stopifnot(is.integer(ind.sup) | is.null(ind.sup))
 

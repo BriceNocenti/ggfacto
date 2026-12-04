@@ -25,7 +25,9 @@ MCA2(data, active_vars, wt, excl = NA, ncp = Inf, graph = FALSE, filter, ...)
 remembers which rows it used, so that \code{\link{ggmca}}, \code{\link{hierarchical_clust}} or
 \code{\link{is_in_analysis}} can be given the whole data frame afterwards.}
 
-\item{active_vars}{<\link[tidyr:tidyr_tidy_select]{tidy-select}> The active variables.}
+\item{active_vars}{<\link[tidyr:tidyr_tidy_select]{tidy-select}> The active variables, as in
+`tab()`: `c(A, B, C)`, or an object holding their names (`vars <- c("A", "B", "C")`), without
+`all_of()`.}
 
 \item{wt}{<\link[tidyr:tidyr_tidy_select]{tidy-select}> The weight variable, if any.}
 

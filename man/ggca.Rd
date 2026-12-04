@@ -41,6 +41,7 @@ ggca(
   scale_color_light = material_colors_light(),
   scale_color_dark = material_colors_dark(),
   get_data = FALSE,
+  proj = NULL,
   lang = NULL
 )
 }
@@ -118,6 +119,11 @@ rename the colour groups (printed with `options(ggfacto.verbose = TRUE)`).}
 \item{scale_color_light, scale_color_dark}{The colours of the points and of the names.}
 
 \item{get_data}{Returns the data frames the graph is drawn from, instead of the graph.}
+
+\item{proj}{Draws, for good, the projections of some levels on the two axes: from each point a
+dashed line to each axis, ending on its coordinate there. The names of the levels, as the data
+or the graph writes them (case is ignored), as in `proj = c("HEC", "ENS Ulm")`, or `TRUE`
+for all of them. By default, none.}
 
 \item{lang}{\code{NULL} (the session's language), \code{"en"} or \code{"fr"}.}
 }

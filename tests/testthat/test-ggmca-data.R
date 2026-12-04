@@ -198,6 +198,19 @@ test_that("wcount sums to the population within each variable", {
   expect_true(all(abs(per_var - nrow(fx_tea())) < 1e-6))
 })
 
+test_that("by default a supplementary level shows its crosstab with the active variables too", {
+  # The default is c("active", "sup"): without it a supplementary level's hover gave its frequency
+  # alone, and the crosstab the package promises travelled with the active levels only.
+  sup <- fx_pd_sup()
+  spc <- sup$vars_data$interactive_text[sup$vars_data$vars == "SPC"]
+  expect_true(all(grepl("Active variables", spc, fixed = TRUE)))
+  only <- md(fx_mca(), fx_tea(), sup_vars = "SPC", active_tables = "active")
+  expect_false(any(grepl("Active variables", only$vars_data$interactive_text[
+    only$vars_data$vars == "SPC"], fixed = TRUE)))
+  # with no supplementary variable, "sup" crosses nothing: the default is the Burt table alone
+  expect_identical(md(fx_mca(), fx_tea())$vars_data, fx_pd_active()$vars_data)
+})
+
 test_that("active_tables = 'sup' crosses against the supplementary variables instead", {
   sup <- md(fx_mca(), fx_tea(), sup_vars = "SPC", active_tables = "sup")
   spc <- sup$vars_data$interactive_text[sup$vars_data$vars == "SPC"]

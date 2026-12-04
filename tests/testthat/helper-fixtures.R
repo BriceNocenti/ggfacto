@@ -106,6 +106,12 @@ fx_tab_multi <- function() fx("tab_multi", function() {
   tabxplor::tab(fx_gss_wt(), c(relig, marital), c(partyid, race), wt = w)
 })
 fx_ca_multi <- function() fx("ca_multi", function() correspondence_analysis(fx_tab_multi()))
+# A juxtaposed table, partyid and race both active, and two religions supplementary.
+fx_ca_juxt <- function() fx("ca_juxt", function() {
+  correspondence_analysis(tabxplor::tab(fx_gss_wt(), relig, c(partyid, race), wt = w),
+                          active_vars = c(relig, partyid, race),
+                          sup_levels = c("Other eastern", "Native american"))
+})
 
 fx_ca <- function() fx("ca", function() {
   FactoMineR::CA(as.matrix(tabxplor::tab(forcats::gss_cat, race, marital)), graph = FALSE)
@@ -129,6 +135,19 @@ fx_pd_sup      <- function() fx_pd("sup",      fx_mca(), fx_tea(), sup_vars = "S
 fx_pd_profiles <- function() fx_pd("profiles", fx_mca(), fx_tea(), profiles = TRUE)
 fx_pd_clust    <- function() fx_pd("clust",    fx_mca(), fx_tea_clust(),
                                  clust = "clust", profiles = TRUE)
+
+# --- snapshot variants ---------------------------------------------------------------------------
+
+# WARNING: an interpretation table's eigenvalue footer is printed by tabxplor's markdown writer, and
+#   its layout (header rows, the bold Total, the closing note) differs between tabxplor's CRAN
+#   release and its development build. The four interpretation snapshots keep one file per layout,
+#   under _snaps/<variant>/: the probe reads the layout itself, not a version number, which both
+#   builds share.
+tabxplor_md_variant <- function() fx("md_variant", function() {
+  withr::local_options(tabxplor.print = "console")
+  out <- utils::capture.output(print(mca_interpret(fx_mca(), axes = 1), n = Inf, width = Inf))
+  if (any(grepl("**Note**", out, fixed = TRUE))) "tabxplor-md-dev" else "tabxplor-md-cran"
+})
 
 # --- drawing -----------------------------------------------------------------------------------
 

@@ -4,21 +4,37 @@
 \alias{correspondence_analysis}
 \title{Correspondence Analysis of a Crosstab}
 \usage{
-correspondence_analysis(table, ncp = Inf, ...)
+correspondence_analysis(
+  table,
+  active_vars,
+  sup_levels = character(),
+  ncp = Inf,
+  ...
+)
 }
 \arguments{
 \item{table}{A crosstab made with \code{tabxplor::tab()}, with one or several row variables and
 one or several column variables. A matrix or a \code{table} of counts works too, with its
 supplementary rows and columns given as in \code{FactoMineR::CA()} (`row.sup`, `col.sup`).}
 
+\item{active_vars}{<\link[tidyr:tidyr_tidy_select]{tidy-select}> The active variables, among the
+row and column variables of the table, named all, the row variable(s) and the column variable(s):
+`active_vars = c(relig, race)`. The other variables are supplementary. By default, the first
+row variable and the first column variable (and the first of a margin `active_vars` names no
+variable of).}
+
+\item{sup_levels}{The supplementary levels, rows or columns, by their name in the table:
+`sup_levels = c("Other", "Buddhism")`. A level two variables share is named with its variable:
+`sup_levels = c(marital = "No answer")`.}
+
 \item{ncp}{The number of axes to keep. All of them by default.}
 
 \item{...}{Additional arguments to pass to \code{\link[FactoMineR]{CA}}.}
 }
 \value{
-A `CA` object from \pkg{FactoMineR}, which remembers the names of the two active
-variables, so that \code{\link{interpret}} can print them, and, in `source`, the variable and the
-name of every row and column of the table.
+A `CA` object from \pkg{FactoMineR}, which remembers, in `source`, the active
+variables, so that \code{\link{interpret}} can print them, and the variable and the name of every
+row and column of the table.
 }
 \description{
 Makes the correspondence analysis of a crosstab with
@@ -27,12 +43,15 @@ then analyse it. The analysis reads the (weighted) counts of the table, whatever
 without its Total rows and columns. To leave out some rows or columns, filter the table before,
 with \code{dplyr::filter()} and \code{dplyr::select()}.
 
-\strong{Supplementary variables} are given in the table itself: in a `tab()` of several row
-variables, or several column variables, the first row variable and the first column variable
-make the active table, and the other variables are supplementary, placed on the axes without
-taking part in them. `tab(data, c(relig, marital), c(partyid, race))` analyses `relig` by
-`partyid`, and places the levels of `marital` by their profile over `partyid`, and the levels of
-`race` by their profile over `relig`.
+\strong{Active and supplementary variables.} In a `tab()` of several row variables, or several
+column variables, the first row variable and the first column variable make the active table,
+and the other variables are supplementary, placed on the axes without taking part in them:
+`tab(data, c(relig, marital), c(partyid, race))` analyses `relig` by `partyid`, and places the
+levels of `marital` by their profile over `partyid`, and the levels of `race` by their profile
+over `relig`. `active_vars` names the active variables, a row and a column variable:
+`active_vars = c(relig, race)` analyses `relig` by `race`; `active_vars = c(relig, partyid, race)`
+analyses `relig` by both column variables, their crosstabs side by side (a juxtaposed table, as
+in the analyses of Bourdieu's \emph{La Noblesse d'Etat}).
 }
 \examples{
 gss <- forcats::gss_cat |>
@@ -52,4 +71,9 @@ tabxplor::tab(gss, relig, partyid, pct = "row", color = "contrib")
 res.ca2 <- tabxplor::tab(gss, c(relig, marital), c(partyid, race)) |>
   correspondence_analysis()
 ggfacto(res.ca2)
+
+# a juxtaposed table: partyid and race both active, two religions supplementary
+res.ca3 <- tabxplor::tab(gss, relig, c(partyid, race)) |>
+  correspondence_analysis(active_vars = c(relig, partyid, race),
+                          sup_levels = c("Other eastern", "Native american"))
 }

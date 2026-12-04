@@ -10,7 +10,7 @@ ggmca(
   res.mca,
   data,
   sup_vars,
-  active_tables = "active",
+  active_tables = c("active", "sup"),
   tooltip_vars_1lv,
   tooltip_vars,
   axes = c(1, 2),
@@ -47,6 +47,7 @@ ggmca(
   right_margin = 0,
   use_theme = TRUE,
   get_data = FALSE,
+  proj = NULL,
   lang = NULL,
   dat,
   cah,
@@ -57,7 +58,7 @@ ggmca_data(
   res.mca,
   data,
   sup_vars,
-  active_tables = "active",
+  active_tables = c("active", "sup"),
   tooltip_vars_1lv,
   tooltip_vars,
   color_groups = "^.{0}",
@@ -102,6 +103,7 @@ ggmca_plot(
   right_margin = 0,
   use_theme = TRUE,
   get_data = FALSE,
+  proj = NULL,
   data
 )
 }
@@ -118,12 +120,13 @@ of it with \code{\link{multiple_correspondence_analysis}}. Only needed with `sup
 draw, as in `tab()`: `sup_vars = c(SEXE, AGE)` (strings work too). They need not be given to the
 analysis before.}
 
-\item{active_tables}{The coloured crosstabs shown in the tooltips. `"active"`, the default,
-crosses each active variable with the others: it is the Burt table the analysis was computed
-from, so a level at the edge of the cloud shows many colours and one near the centre few.
-`"sup"` crosses each supplementary variable with the active ones, `c("active", "sup")` does both,
-and `NULL` none. Percentages are coloured blue when over-represented and red when
-under-represented, as in \code{tabxplor::tab(color = "diff")}.}
+\item{active_tables}{The coloured crosstabs shown in the tooltips. `"active"` crosses each
+active variable with the others: it is the Burt table the analysis was computed from, so a level
+at the edge of the cloud shows many colours and one near the centre few. `"sup"` crosses each
+supplementary variable, and each cluster, with the active ones. The default,
+`c("active", "sup")`, does both, so that every level of the graph shows its crosstab; `NULL`
+shows none. Percentages are coloured blue when over-represented and red when under-represented,
+as in \code{tabxplor::tab(color = "diff")}.}
 
 \item{tooltip_vars_1lv}{<\link[tidyr:tidyr_tidy_select]{tidy-select}> Variables whose first level
 (a factor), or weighted mean (a number), is added at the top of the tooltips.}
@@ -249,6 +252,11 @@ over points placed at the right of the graph without formatting problems.}
 Set to \code{FALSE} to customize your own \code{\link[ggplot2:theme]{theme}}.}
 
 \item{get_data}{Returns the data frame to create the plot instead of the plot itself.}
+
+\item{proj}{Draws, for good, the projections of some levels on the two axes: from each point a
+dashed line to each axis, ending on its coordinate there. The names of the levels, as the data
+or the graph writes them (case is ignored), as in `proj = c("Fillon", "Abstention")`, or `TRUE`
+for all of them. By default, none.}
 
 \item{lang}{\code{NULL} (the session's language), \code{"en"} or \code{"fr"}: the language of
 the tooltips and of the axis titles.}

@@ -6,15 +6,19 @@
 # KEY CONSTRAINTS:
 #   - A CA reads COUNTS, whatever the table displays: a tab() in percentages still gives its
 #     weighted counts, and its Total rows and column are dropped.
-#   - Its supplementary variables ride the table: in a tab() of several row or column variables,
-#     the first row variable and the first column variable are the active table, and every other
-#     variable gives supplementary rows or columns, passed to FactoMineR as POSITIONS.
+#   - In a tab() of several row or column variables, the first of each margin is active and every
+#     other variable supplementary, unless `active_vars` (tidyselect, as in tab()) names the active
+#     ones: several in a margin make a juxtaposed table, its blocks side by side; a margin it names
+#     nothing in keeps its first variable. `sup_levels` sets single levels supplementary. Both go to
+#     FactoMineR as POSITIONS. `call$X` keeps the FIRST active variable of each margin as its
+#     dimnames' name, which axis_coord() and hierarchical_clust() look up in the data; all of them
+#     are in `res$source$active`.
 #   - Every level is read by POSITION in `call$Xtot`, which holds the whole table in its order:
 #     FactoMineR make.unique()s level names. `res$source` records each level's variable and name.
 #   - A level's tooltip is its profile against each variable of the other margin, each block against
 #     its own Total, computed on the table's cells as the MCA's crosstabs are (R/tooltips.R). Its
-#     frequency comes from the margins, never from the stacked blocks, which would count a level
-#     once per block.
+#     frequency comes from one block of the other margin, never from all of them, which would
+#     count a level once per block.
 #   - A supplementary level is black italic text, never a coloured point like the table's own.
 #   - Clusters are the named factor hierarchical_clust() returns for the levels of one margin. A
 #     cluster's label is the mass-weighted barycentre of its levels: the supplementary projection
@@ -29,22 +33,33 @@
 #' without its Total rows and columns. To leave out some rows or columns, filter the table before,
 #' with \code{dplyr::filter()} and \code{dplyr::select()}.
 #'
-#' \strong{Supplementary variables} are given in the table itself: in a `tab()` of several row
-#' variables, or several column variables, the first row variable and the first column variable
-#' make the active table, and the other variables are supplementary, placed on the axes without
-#' taking part in them. `tab(data, c(relig, marital), c(partyid, race))` analyses `relig` by
-#' `partyid`, and places the levels of `marital` by their profile over `partyid`, and the levels of
-#' `race` by their profile over `relig`.
+#' \strong{Active and supplementary variables.} In a `tab()` of several row variables, or several
+#' column variables, the first row variable and the first column variable make the active table,
+#' and the other variables are supplementary, placed on the axes without taking part in them:
+#' `tab(data, c(relig, marital), c(partyid, race))` analyses `relig` by `partyid`, and places the
+#' levels of `marital` by their profile over `partyid`, and the levels of `race` by their profile
+#' over `relig`. `active_vars` names the active variables, a row and a column variable:
+#' `active_vars = c(relig, race)` analyses `relig` by `race`; `active_vars = c(relig, partyid, race)`
+#' analyses `relig` by both column variables, their crosstabs side by side (a juxtaposed table, as
+#' in the analyses of Bourdieu's \emph{La Noblesse d'Etat}).
 #'
 #' @param table A crosstab made with \code{tabxplor::tab()}, with one or several row variables and
 #' one or several column variables. A matrix or a \code{table} of counts works too, with its
 #' supplementary rows and columns given as in \code{FactoMineR::CA()} (`row.sup`, `col.sup`).
+#' @param active_vars <\link[tidyr:tidyr_tidy_select]{tidy-select}> The active variables, among the
+#' row and column variables of the table, named all, the row variable(s) and the column variable(s):
+#' `active_vars = c(relig, race)`. The other variables are supplementary. By default, the first
+#' row variable and the first column variable (and the first of a margin `active_vars` names no
+#' variable of).
+#' @param sup_levels The supplementary levels, rows or columns, by their name in the table:
+#' `sup_levels = c("Other", "Buddhism")`. A level two variables share is named with its variable:
+#' `sup_levels = c(marital = "No answer")`.
 #' @param ncp The number of axes to keep. All of them by default.
 #' @param ... Additional arguments to pass to \code{\link[FactoMineR]{CA}}.
 #'
-#' @return A `CA` object from \pkg{FactoMineR}, which remembers the names of the two active
-#' variables, so that \code{\link{interpret}} can print them, and, in `source`, the variable and the
-#' name of every row and column of the table.
+#' @return A `CA` object from \pkg{FactoMineR}, which remembers, in `source`, the active
+#' variables, so that \code{\link{interpret}} can print them, and the variable and the name of every
+#' row and column of the table.
 #' @export
 #'
 #' @examples
@@ -65,15 +80,24 @@
 #' res.ca2 <- tabxplor::tab(gss, c(relig, marital), c(partyid, race)) |>
 #'   correspondence_analysis()
 #' ggfacto(res.ca2)
-correspondence_analysis <- function(table, ncp = Inf, ...) {
+#'
+#' # a juxtaposed table: partyid and race both active, two religions supplementary
+#' res.ca3 <- tabxplor::tab(gss, relig, c(partyid, race)) |>
+#'   correspondence_analysis(active_vars = c(relig, partyid, race),
+#'                           sup_levels = c("Other eastern", "Native american"))
+correspondence_analysis <- function(table, active_vars, sup_levels = character(), ncp = Inf, ...) {
   dots <- list(...)
   tb   <- NULL
   if (inherits(table, "tabxplor_tab")) {
-    tb <- ca_table(table)
-    X  <- tb$wn
-    rs <- union(tb$row_sup, dots$row.sup)
-    cs <- union(tb$col_sup, dots$col.sup)
+    tb  <- ca_table(table)
+    sup <- ca_sup(tb, rlang::enquo(active_vars), sup_levels)
+    X   <- tb$wn
+    rs  <- union(sup$rows, dots$row.sup)
+    cs  <- union(sup$cols, dots$col.sup)
   } else {
+    if (!missing(active_vars) || length(sup_levels) != 0) stop(
+      "`active_vars` and `sup_levels` read a tab(); a matrix takes FactoMineR's `row.sup` and ",
+      "`col.sup`, as positions.", call. = FALSE)
     X  <- as.matrix(table)
     rs <- dots$row.sup
     cs <- dots$col.sup
@@ -84,9 +108,57 @@ correspondence_analysis <- function(table, ncp = Inf, ...) {
 
   # WARNING: FactoMineR::CA() drops `names(dimnames())` from every matrix it keeps; they are written
   #   back on `call$X`, where interpret(), hierarchical_clust() and axis_coord() read them.
-  names(dimnames(res$call$X)) <- if (!is.null(tb)) tb$vars else names(dimnames(X))
-  if (!is.null(tb)) res$source <- list(rows = tb$rows, cols = tb$cols, counts = tb$n)
+  if (is.null(tb)) {
+    names(dimnames(res$call$X)) <- names(dimnames(X))
+    return(res)
+  }
+  active <- list(rows = unique(tb$rows$var[setdiff(seq_len(nrow(tb$rows)), rs)]),
+                 cols = unique(tb$cols$var[setdiff(seq_len(nrow(tb$cols)), cs)]))
+  names(dimnames(res$call$X)) <- c(active$rows[1], active$cols[1])
+  res$source <- list(rows = tb$rows, cols = tb$cols, counts = tb$n, active = active)
   res
+}
+
+# The supplementary positions of a tab()'s rows and columns: every variable of a margin but its
+# active ones (`active_vars`, selected among the table's variables as in tab(); the first variable of
+# a margin it names nothing in), and single levels (`sup_levels`, by their raw or displayed name;
+# `c(VAR = "level")` when two variables share the name).
+#' @keywords internal
+#' @noRd
+ca_sup <- function(tb, active_vars, sup_levels) {
+  lv <- data.frame(side = rep(c("row", "col"), c(nrow(tb$rows), nrow(tb$cols))),
+                   pos  = c(seq_len(nrow(tb$rows)), seq_len(nrow(tb$cols))),
+                   var  = c(tb$rows$var, tb$cols$var), lvs = c(tb$rows$lvs, tb$cols$lvs))
+  vars  <- unique(lv$var)
+  frame <- tibble::as_tibble(stats::setNames(rep(list(logical()), length(vars)), vars))
+  named <- select_vars(active_vars, frame)
+  # DESIGN: each margin on its own -- a margin `active_vars` names nothing in keeps its first
+  #   variable, so `active_vars = race` alone still has an active row variable.
+  active <- unlist(lapply(list(tb$rows$var, tb$cols$var), function(v) {
+    own <- intersect(named, v)
+    if (length(own) != 0) own else v[1]
+  }))
+  sup   <- !lv$var %in% active
+  of    <- names(sup_levels)
+  if (is.null(of)) of <- rep("", length(sup_levels))
+  for (i in seq_along(sup_levels)) {
+    hit <- (lv$lvs == sup_levels[[i]] | clean_levels(lv$lvs) == sup_levels[[i]]) &
+      (!nzchar(of[i]) | lv$var == of[i])
+    if (!any(hit)) stop("`sup_levels`: no level \"", sup_levels[[i]], "\"",
+                        if (nzchar(of[i])) str_c(" in ", of[i]), ". The levels of the table: ",
+                        str_c("\"", unique(clean_levels(lv$lvs)), "\"", collapse = ", "), ".",
+                        call. = FALSE)
+    if (sum(hit) > 1) stop("`sup_levels`: \"", sup_levels[[i]], "\" is a level of ",
+                           str_c(unique(lv$var[hit]), collapse = " and "), ". Name its variable: ",
+                           "sup_levels = c(", lv$var[hit][1], " = \"", sup_levels[[i]], "\").",
+                           call. = FALSE)
+    sup <- sup | hit
+  }
+  for (side in c("row", "col")) if (all(sup[lv$side == side])) stop(
+    "Every ", if (side == "row") "row" else "column", " would be supplementary: a ",
+    "correspondence analysis needs at least one active variable on each side of the table.",
+    call. = FALSE)
+  list(rows = lv$pos[sup & lv$side == "row"], cols = lv$pos[sup & lv$side == "col"])
 }
 
 # The one call of FactoMineR::CA(): the matrix travels as a symbol, not inlined into the call.
@@ -97,7 +169,7 @@ ca_fit <- function(X, ncp, row.sup, col.sup, ...) {
 }
 
 # A tabxplor crosstab as the matrices a CA needs -- weighted and unweighted counts, Totals dropped --
-# with the variable and the name of each row and column, and the supplementary positions.
+# with the variable and the name of each row and column.
 #' @keywords internal
 #' @noRd
 ca_table <- function(table) {
@@ -137,9 +209,8 @@ ca_table <- function(table) {
     ifelse(shared, paste0(lv, " (", var, ")"), lv)
   }
   dimnames(wn) <- dimnames(n) <- list(unique_names(rlv, rvar), unique_names(clv, cvar))
-  list(wn = wn, n = if (!isTRUE(all.equal(wn, n))) n, vars = c(rvar[1], cvar[1]),
-       rows = tibble::tibble(var = rvar, lvs = rlv), cols = tibble::tibble(var = cvar, lvs = clv),
-       row_sup = which(rvar != rvar[1]), col_sup = which(cvar != cvar[1]))
+  list(wn = wn, n = if (!isTRUE(all.equal(wn, n))) n,
+       rows = tibble::tibble(var = rvar, lvs = rlv), cols = tibble::tibble(var = cvar, lvs = clv))
 }
 
 # The reader of a CA for its graph: each margin's levels by position in `call$Xtot` -- variable,
@@ -154,6 +225,11 @@ ca_model <- function(res) {
   cs  <- as.integer(res$call$col.sup)
   ra  <- setdiff(seq_len(nrow(Xt)), rs)
   ka  <- setdiff(seq_len(ncol(Xt)), cs)
+  # DESIGN: a level's frequency is read on ONE block of the other margin, its first active
+  #   variable: on a juxtaposed table, every active block counts the same people again.
+  first_block <- function(at, lv) if (is.null(lv)) at else at[lv$var[at] == lv$var[at][1]]
+  ra1 <- first_block(ra, src$rows)
+  ka1 <- first_block(ka, src$cols)
   nm  <- names(dimnames(res$call$X))
   if (length(nm) != 2L || anyNA(nm) || !all(nzchar(nm))) {
     nm <- c(gettext("Rows"), gettext("Columns"))
@@ -176,13 +252,13 @@ ca_model <- function(res) {
     if (length(sup) != 0) {
       coord[sup, ] <- as.matrix(res[[paste0(side, ".sup")]]$coord)[, seq_len(K), drop = FALSE]
     }
-    wn <- if (rows) rowSums(Xt[, ka, drop = FALSE]) else colSums(Xt[ra, , drop = FALSE])
-    n  <- if (rows) rowSums(N[, ka, drop = FALSE])  else colSums(N[ra, , drop = FALSE])
+    wn <- if (rows) rowSums(Xt[, ka1, drop = FALSE]) else colSums(Xt[ra1, , drop = FALSE])
+    n  <- if (rows) rowSums(N[, ka1, drop = FALSE])  else colSums(N[ra1, , drop = FALSE])
     list(var = var, lvs = lvs, sup = seq_len(size) %in% sup, coord = coord, contrib = contrib,
          n = n, wn = wn, W = stats::ave(wn, var, FUN = sum), vars = unique(var))
   }
   list(Xt = Xt, N = N, rows = margin("row"), cols = margin("col"),
-       W = sum(Xt[ra, ka]), n = sum(N[ra, ka]), vars = nm, eig = eig_table(res))
+       W = sum(Xt[ra1, ka1]), n = sum(N[ra1, ka1]), vars = nm, eig = eig_table(res))
 }
 
 # The table's cells as units, one per (row level, column level), each variable a factor NA outside
@@ -384,6 +460,10 @@ ca_clusters <- function(clust, lv) {
 #' rename the colour groups (printed with `options(ggfacto.verbose = TRUE)`).
 #' @param scale_color_light,scale_color_dark The colours of the points and of the names.
 #' @param get_data Returns the data frames the graph is drawn from, instead of the graph.
+#' @param proj Draws, for good, the projections of some levels on the two axes: from each point a
+#' dashed line to each axis, ending on its coordinate there. The names of the levels, as the data
+#' or the graph writes them (case is ignored), as in `proj = c("HEC", "ENS Ulm")`, or `TRUE`
+#' for all of them. By default, none.
 #' @param lang \code{NULL} (the session's language), \code{"en"} or \code{"fr"}.
 #' @param rowtips_subtitle,coltips_subtitle,rowcolor_numbers,colcolor_numbers,filter Deprecated.
 #' A tooltip is headed by its variables' names; \code{color_groups = "^.{2}"} replaces
@@ -415,7 +495,8 @@ ggca <- function(res.ca, axes = c(1,2), show_sup = TRUE, xlim, ylim, out_lims_mo
                  keep_levels, discard_levels, axes_names = NULL, axes_reverse = NULL,
                  actives_in_bold = TRUE, sup_in_italic = TRUE, shift_colors = 0,
                  colornames_recode, scale_color_light = material_colors_light(),
-                 scale_color_dark = material_colors_dark(), get_data = FALSE, lang = NULL) {
+                 scale_color_dark = material_colors_dark(), get_data = FALSE, proj = NULL,
+                 lang = NULL) {
   # The former arguments keep their places; each says once what replaces it.
   if (!missing(rowtips_subtitle) || !missing(coltips_subtitle)) deprecated_notice(
     "ggca::tips_subtitle", str_c("ggca(rowtips_subtitle =, coltips_subtitle =) are deprecated: ",
@@ -449,5 +530,6 @@ ggca <- function(res.ca, axes = c(1,2), show_sup = TRUE, xlim, ylim, out_lims_mo
              shift_colors = shift_colors, colornames_recode = colornames_recode,
              scale_color_light = scale_color_light, scale_color_dark = scale_color_dark,
              text_size = text_size, size_scale_max = size_scale_max, dist_labels = dist_labels,
-             right_margin = right_margin, use_theme = use_theme, get_data = get_data)
+             right_margin = right_margin, use_theme = use_theme, get_data = get_data,
+             proj = proj)
 }

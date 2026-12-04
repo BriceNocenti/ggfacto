@@ -10,6 +10,8 @@
 #     are this half's, inserted between them, in the model's language (`plot_data$lang`).
 #   - Ellipses and facets read `individuals`, not the drawn points: an ellipse covers every
 #     individual of its level, and neither needs profiles.
+#   - `proj` draws the projections of named levels for good, under their names; nothing is drawn
+#     at hover but the tooltip (projection_layers()).
 #   - The graph leaves through as_ggfacto_plot() (R/render.R): a real ggplot, its class and its
 #     render hints as attributes.
 #   - This file must keep sorting AFTER mca-data.R in the C locale: `@describeIn ggmca` names the
@@ -35,7 +37,7 @@ ggmca_plot <- function(plot_data,
                        scale_color_light = material_colors_light(),
                        scale_color_dark  = material_colors_dark(),
                        text_size = 3.5, size_scale_max = NULL, dist_labels = c("auto", 0.04),
-                       right_margin = 0, use_theme = TRUE, get_data = FALSE,
+                       right_margin = 0, use_theme = TRUE, get_data = FALSE, proj = NULL,
                        data) {
   # `data` was renamed `plot_data` in 0.4.0, freeing `data` for the microdata across the ggmca_*
   # family; it sits last so no positional call can reach it.
@@ -225,6 +227,7 @@ ggmca_plot <- function(plot_data,
 
   mean_point_data  <- vars_data[vars_data$role == "central", ]
   vars_data        <- vars_data[vars_data$role != "central", ]
+  pl <- projection_layers(vars_data, proj, d1, d2, text_size, lg)
   mean_point_graph <- ggiraph::geom_point_interactive(
     data = mean_point_data,
     ggplot2::aes(x = !!dim1, y = !!dim2, tooltip = .data$interactive_text),
@@ -248,7 +251,7 @@ ggmca_plot <- function(plot_data,
     vars_data = vars_data, mean_point_data = mean_point_data,
     profiles_coord = if (!is.null(profiles)) pc,
     ellipses_coord = if (!is.null(ellipses_layer)) ellipses_coord,
-    vectors_coord = vd, graph_theme_acm = graph_theme_acm
+    vectors_coord = vd, projections_coord = pl$data, graph_theme_acm = graph_theme_acm
   ))
   vl <- if (!is.null(vec)) vector_layers(vd, radius, dim1, dim2, isTRUE(vec$proj), text_size,
                                          biplot = !is.null(vec$cloud))
@@ -266,14 +269,14 @@ ggmca_plot <- function(plot_data,
   css_hover <- NULL
   plot_output <- if (type == "text") {
     ggplot2::ggplot() + graph_theme_acm + vl$circle + profiles + ellipses_layer + vl$arrows +
-      labels(vars_data[vars_data$role != "clust", ]) + clust_labels + vl$labels +
+      pl$layers + labels(vars_data[vars_data$role != "clust", ]) + clust_labels + vl$labels +
       mean_point_graph
 
   } else if (type == "points") {
     names_data <- coloured
     names_data$color_group <- paste0("names_", names_data$color_group)
     ggplot2::ggplot() + graph_theme_acm + vl$circle + profiles + ellipses_layer + vl$arrows +
-      labels(neutral, colour = "black", alpha = 0.8) +
+      pl$layers + labels(neutral, colour = "black", alpha = 0.8) +
       (if (nrow(coloured) != 0) list(
         ggiraph::geom_text_repel_interactive(
           data = names_data,
@@ -292,7 +295,7 @@ ggmca_plot <- function(plot_data,
 
   } else if (type == "labels") {
     ggplot2::ggplot() + graph_theme_acm + vl$circle + profiles + ellipses_layer + vl$arrows +
-      labels(neutral, colour = "black") +
+      pl$layers + labels(neutral, colour = "black") +
       (if (nrow(coloured) != 0) labels(coloured, label = TRUE)) +
       clust_labels + vl$labels + mean_point_graph
 
@@ -317,6 +320,49 @@ ggmca_plot <- function(plot_data,
 
   as_ggfacto_plot(plot_output, ratio, css_hover)
   })
+}
+
+
+# The projections of some levels on the two axes drawn, for good: from each point, a dashed line to
+# each axis, ending on the point's coordinate there. `proj` names levels as the graph prints them,
+# or is TRUE for all of them.
+# DESIGN: this is how a level's position is read -- its coordinate on each axis, never its distance
+#   to another point -- so a teaching figure can show it on a few points. Drawn for good only, and
+#   only when asked: hovering stays the tooltip's.
+#' @keywords internal
+#' @noRd
+projection_layers <- function(vars_data, proj, d1, d2, text_size, lg) {
+  if (is.null(proj) || isFALSE(proj) || length(proj) == 0) return(list(layers = NULL, data = NULL))
+  pts <- if (isTRUE(proj)) vars_data else {
+    # WARNING: case is ignored -- a CA prints its column levels in uppercase (`uppercase`), and a
+    #   level is named as the data writes it. toupper() on both sides, as ggca() itself uses.
+    proj    <- as.character(proj)
+    unknown <- proj[!toupper(proj) %in% toupper(vars_data$lvs)]
+    if (length(unknown) != 0) stop(
+      "`proj` names no drawn level: \"", str_c(unknown, collapse = "\", \""), "\". ",
+      "The levels are written as the graph prints them, for example \"",
+      str_c(utils::head(unique(vars_data$lvs), 3), collapse = "\", \""), "\".", call. = FALSE)
+    vars_data[toupper(vars_data$lvs) %in% toupper(proj), ]
+  }
+  x <- pts[[d1]]
+  y <- pts[[d2]]
+  n <- length(x)
+  at <- data.frame(x0 = rep(x, 2), y0 = rep(y, 2), x = c(x, rep(0, n)), y = c(rep(0, n), y),
+                   label = gda_num(format(round(c(x, y), 2), nsmall = 2, trim = TRUE), lg))
+  ink <- "#34515e"
+  list(
+    data = at,
+    layers = list(
+      ggplot2::geom_segment(data = at, ggplot2::aes(x = .data$x0, y = .data$y0, xend = .data$x,
+                                                    yend = .data$y),
+                            colour = ink, linewidth = 0.5, linetype = "dashed", alpha = 0.8,
+                            inherit.aes = FALSE),
+      ggplot2::geom_label(data = at, ggplot2::aes(x = .data$x, y = .data$y, label = .data$label),
+                          colour = ink, fill = grDevices::rgb(1, 1, 1, alpha = 0.85),
+                          linewidth = 0, fontface = "bold", size = text_size * 0.85,
+                          na.rm = TRUE, inherit.aes = FALSE)
+    )
+  )
 }
 
 
