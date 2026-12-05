@@ -516,11 +516,11 @@ test_that("a clustered point keeps its zero contour in the widget, as in the ima
                    "<line x1='0' stroke='#000' stroke-width='1'/>")
 })
 
-test_that("the points of a cloud without clusters share one hover id, lighting it whole", {
+test_that("a point of a cloud without clusters has its own hover id, a clustered one its cluster's", {
   pd <- md(fx_mca(), fx_tea())
-  expect_identical(unique(pd$ind_data$id), 10000L)
-  # clustered points keep their cluster's, from 10001
-  expect_true(all(fx_pd_clust()$ind_data$id > 10000L))
+  expect_identical(pd$ind_data$id, 10000L + seq_len(nrow(pd$ind_data)))
+  cl <- fx_pd_clust()
+  expect_true(all(cl$ind_data$id %in% cl$vars_data$id[cl$vars_data$role == "clust"]))
 })
 
 test_that("every element of a widget says its role, and the hover ids stay bare", {

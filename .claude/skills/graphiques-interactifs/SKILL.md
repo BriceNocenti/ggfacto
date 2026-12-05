@@ -30,9 +30,9 @@ Le reste — les données des bulles, leurs tableaux — se fabrique en R, dans 
 | flèche d'ACP | ses projections apparaissent et pulsent ; la boîte d'une coordonnée est claire `#fff8e1`, bordure or | `reveal_on_hover()` |
 
 - **Un id de survol par variable** (`data_id`) : survoler une modalité allume toute sa variable, son
-  trait ordinal et ses points. C'est un choix de lecture (garder), pas une limite. Les points d'un
-  nuage sans classes partagent un seul id (10000) : en survoler un allume tout le nuage, chaque
-  point gardant sa bulle ; ceux d'une classe partagent l'id de la classe.
+  trait ordinal et ses points. C'est un choix de lecture (garder), pas une limite. Un point du
+  nuage a son propre id hors classes, et l'id de sa classe sinon : le survoler allume sa classe.
+  (Un id commun à tout le nuage a été essayé puis retiré : le bouton « Profils » fait ce travail.)
 - **Chaque couche porte son rôle dans son id** (`ggr-<role>-<id>`, `role_id()`), que `role_tags()`
   sépare dans le SVG en `data-id` nu et `data-ggrole` (`profiles`, `active`, `sup`, `clust`). Un
   graphique imprimé sans `ggi()` (un `dsvg` comme `click_plan()`) garde le préfixe : le retirer.
