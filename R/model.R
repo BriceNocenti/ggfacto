@@ -1,6 +1,7 @@
 # PURPOSE: The readers of a fitted analysis -- mca_model(), the one reader of an MCA, and
 #   pca_model(), a PCA's individuals as a cloud of points -- the units their consumers aggregate
-#   over, the names of its axes (name_axes()), and what an analysis gives back to the data frame:
+#   over, the names and the signs of its axes (name_axes(), reverse_axes()), and what an analysis
+#   gives back to the data frame:
 #   axis_coord(), is_in_analysis(), and the write-back they share with hierarchical_clust(). A CA's
 #   reader, ca_model(), lives in R/ca.R.
 # ROLE: Every consumer of an MCA (the plot model, the tooltips, the clusters, the interpretation
@@ -20,6 +21,9 @@
 #     off the fit's one vector, `source$key` (R/ingress.R).
 #   - A PCA is read as observed (pca_observed()): `call$X` holds a missing value at its weighted
 #     mean, and `source$na` says where.
+#   - reverse_axes() is a flag, `res$axes_reverse`, never a change to the fit: the graph,
+#     interpret() and axis_coord() read the sign through axes_sign(), and the clusters, numbered
+#     along the raw axis 1 as HCPC() numbers them, stay the same.
 #   - A unit is a (profile x non-active answers) cell, with its `..n` and `..wn`: every crosstab,
 #     supplementary coordinate and cluster plurality is a rowsum() over the units, never over
 #     individuals. cloud_units() serves the PCA's model too, whose points are its distinct
@@ -295,6 +299,51 @@ name_axes <- function(res, ...) {
   res
 }
 
+#' Reverse the Axes of an Analysis
+#'
+#' @description The sign of an axis is arbitrary: an analysis may put on the left what reads better
+#' on the right. `reverse_axes()` turns axes around once, on the analysis itself, and every graph
+#' (\code{\link{ggfacto}}), every interpretation table (\code{\link{interpret}}, whose positive and
+#' negative sides change places) and \code{\link{axis_coord}} follow. The fitted coordinates are not
+#' changed, so the clusters of \code{\link{hierarchical_clust}} are not either.
+#'
+#' @param res An analysis made with \code{\link{multiple_correspondence_analysis}},
+#' \code{\link{correspondence_analysis}} or \code{\link{principal_component_analysis}} (or with
+#' 'FactoMineR' or 'GDAtools').
+#' @param axes The numbers of the axes to reverse, as in `reverse_axes(res, 1)` or
+#' `reverse_axes(res, c(1, 3))`. They replace the axes reversed before; `NULL` reverses none.
+#'
+#' @return The analysis, its axes reversed.
+#' @export
+#'
+#' @examples
+#' data(tea, package = "FactoMineR")
+#' res.mca <- multiple_correspondence_analysis(tea, 1:18)
+#' res.mca <- reverse_axes(res.mca, 1)
+#' interpret(res.mca, axes = 1:2)
+#' \donttest{
+#' ggfacto(res.mca)
+#' }
+reverse_axes <- function(res, axes) {
+  axes <- if (is.null(axes)) integer() else unique(as.integer(axes))
+  n_axes <- nrow(eig_table(res))
+  if (anyNA(axes) || any(axes < 1L) || any(axes > n_axes)) stop(
+    "reverse_axes() takes the numbers of the axes to reverse, between 1 and ", n_axes, ".",
+    call. = FALSE)
+  res$axes_reverse <- sort(axes)
+  res
+}
+
+# The sign each axis is read with: -1 on the axes reversed by `axes_reverse` (analysis axis
+# numbers), else by reverse_axes(). `NULL` reads the analysis; `integer()` or FALSE reverses none.
+#' @keywords internal
+#' @noRd
+axes_sign <- function(res, axes, axes_reverse = NULL) {
+  rev <- if (is.null(axes_reverse)) res$axes_reverse else if (isFALSE(axes_reverse)) integer() else
+    axes_reverse
+  ifelse(as.integer(axes) %in% as.integer(rev), -1, 1)
+}
+
 #' Coordinates of the Individuals on the Axes of an Analysis
 #'
 #' @description
@@ -364,11 +413,13 @@ axis_coord <- function(res, axes = 1, margin = "rows") {
   if (any(axes > ncol(coord))) stop(
     "`axes` goes up to ", max(axes), ", and the analysis keeps ", ncol(coord), " axes.",
     call. = FALSE)
+  # the coordinate the graph shows: an axis turned by reverse_axes() is read with its sign changed
+  coord <- sweep(coord[, axes, drop = FALSE], 2, axes_sign(res, axes), `*`)
 
   values <- if (length(axes) == 1) {
-    stats::setNames(coord[, axes], if (inherits(res, "CA")) rownames(coord))
+    stats::setNames(coord[, 1], if (inherits(res, "CA")) rownames(coord))
   } else {
-    out <- tibble::as_tibble(coord[, axes, drop = FALSE], .name_repair = "minimal")
+    out <- tibble::as_tibble(coord, .name_repair = "minimal")
     names(out) <- if (is.null(nm)) str_c("axis", axes) else nm
     if (inherits(res, "CA")) out <- as.data.frame(out, row.names = rownames(coord))
     out

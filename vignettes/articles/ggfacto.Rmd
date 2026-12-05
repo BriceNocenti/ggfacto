@@ -151,6 +151,8 @@ ggfacto(mca, tea, clust = clusters)
 - **Survey weights**: `wt =` in all three analyses. The weights carry through to the crosstables in the tooltips.
 - **Specific MCA**: `excl =` leaves categories out of the analysis (missing values, by default). **Subpopulation**: `filter =`, or `filter()` in the pipe, then the whole data frame passed to `ggfacto()`.
 - **Projections**: `proj = c("tea shop", "chain store")` draws, for a few categories, their projection on the two axes, down to their coordinate: that is how a point's position is read.
+- **Ordinal variables**: the categories of an ordered factor are joined by a dotted line, in their order, to see whether the variable follows an axis. Make a variable ordered with `mutate(across(c(AGE, DIPLOMA), as.ordered))`; `ordered_path =` says whose (the supplementary variables by default).
+- **Turning an axis around**: `mca <- reverse_axes(mca, 1)` puts on the right what was on the left, on the graphs and in `interpret()` alike.
 - **Graphs**: they are `ggplot` objects, which you can extend with `+` before `ggi()`. `ggsave2()` saves them, and `ggmca_3d()` and `ggpca_3d()` draw them in three dimensions.
 - The coordinates of the individuals are added to the data frame with `mutate(axis1 = axis_coord(mca, 1))`, just like the clusters.
 

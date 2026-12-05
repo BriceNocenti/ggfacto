@@ -3,7 +3,8 @@
 # ROLE: The rendering half of every 2D graph: levels as text, labels or points, the points of the
 #   cloud, the ellipses and facets of a supplementary variable, the central point, the theme.
 # KEY CONSTRAINTS:
-#   - It never sees a fitted object, only the model's stripped `res` (eigenvalues, axis names).
+#   - It never sees a fitted object, only the model's stripped `res` (eigenvalues, axis names, the
+#     axes reverse_axes() turned, which `axes_reverse = NULL` reads).
 #   - Rows are drawn by `role`; a row with no colour group (NA) is drawn in neutral ink, through the
 #     colour scale's `na.value` -- the MCA's active levels and the central point.
 #   - A level's tooltip arrives as a header and a body: the contribution lines of the two axes drawn
@@ -11,7 +12,8 @@
 #   - Ellipses and facets read `individuals`, not the drawn points: an ellipse covers every
 #     individual of its level, and neither needs profiles.
 #   - `proj` draws the projections of named levels for good, under their names; nothing is drawn
-#     at hover but the tooltip (projection_layers()).
+#     at hover but the tooltip (projection_layers()). `ordered_path` joins the levels of an ordered
+#     factor in their order (`lv_rank`), dotted, under the labels (ordered_paths()).
 #   - The graph leaves through as_ggfacto_plot() (R/render.R): a real ggplot, its class and its
 #     render hints as attributes.
 #   - This file must keep sorting AFTER mca-data.R in the C locale: `@describeIn ggmca` names the
@@ -36,9 +38,9 @@ ggmca_plot <- function(plot_data,
                        shift_colors = 0, colornames_recode,
                        scale_color_light = material_colors_light(),
                        scale_color_dark  = material_colors_dark(),
-                       text_size = 3.5, size_scale_max = NULL, dist_labels = c("auto", 0.04),
+                       text_size = 3, size_scale_max = NULL, dist_labels = c("auto", 0.04),
                        right_margin = 0, use_theme = TRUE, get_data = FALSE, proj = NULL,
-                       data) {
+                       ordered_path = c("sup", "all", "none"), data) {
   # `data` was renamed `plot_data` in 0.4.0, freeing `data` for the microdata across the ggmca_*
   # family; it sits last so no positional call can reach it.
   if (!missing(data) && missing(plot_data)) {
@@ -50,6 +52,8 @@ ggmca_plot <- function(plot_data,
     "unknown type of graph: \"", type, "\". Use one of ",
     str_c("\"", types, "\"", collapse = ", "), ".", call. = FALSE)
   if (!is.null(ellipses)) stopifnot(ellipses > 0 & ellipses <= 1)
+  if (isFALSE(ordered_path)) ordered_path <- "none"
+  ordered_path <- match.arg(ordered_path)
   if (missing(colornames_recode)) colornames_recode <- character()
   xlim  <- if (missing(xlim))  NULL else xlim
   ylim  <- if (missing(ylim))  NULL else ylim
@@ -74,6 +78,10 @@ ggmca_plot <- function(plot_data,
   dim1 <- rlang::sym(d1)
   dim2 <- rlang::sym(d2)
 
+  # DESIGN: `axes_reverse` names the graph's POSITIONS (1 horizontal, 2 vertical); left NULL, the
+  #   axes reverse_axes() turned on the analysis -- axis NUMBERS -- are found among those drawn.
+  if (is.null(axes_reverse)) axes_reverse <- which(axes %in% res$axes_reverse)
+  if (isFALSE(axes_reverse)) axes_reverse <- integer()
   if (length(axes_reverse) != 0) {
     if (!all(axes_reverse %in% 1:2)) stop("axes_reverse must be 1, 2 or 1:2")
     flip <- function(x) {
@@ -95,6 +103,7 @@ ggmca_plot <- function(plot_data,
       stats::quantile(sqrt(rowSums(vec$cloud[, c(d1, d2), drop = FALSE]^2)), 0.9, names = FALSE)
     }
     vd <- dplyr::mutate(vec$data, dplyr::across(tidyselect::starts_with("Dim "), ~ . * radius))
+    vd$interactive_text <- ggiraph_text(vd$interactive_text)
     if (length(axes_reverse) != 0) vd <- flip(vd)
   }
 
@@ -228,9 +237,11 @@ ggmca_plot <- function(plot_data,
   mean_point_data  <- vars_data[vars_data$role == "central", ]
   vars_data        <- vars_data[vars_data$role != "central", ]
   pl <- projection_layers(vars_data, proj, d1, d2, text_size, lg)
+  ord_layer <- ordered_paths(vars_data, ordered_path, dim1, dim2)
+  # the central cross has a hover id of its own, so it pulses when hovered, as every mark does
   mean_point_graph <- ggiraph::geom_point_interactive(
     data = mean_point_data,
-    ggplot2::aes(x = !!dim1, y = !!dim2, tooltip = .data$interactive_text),
+    ggplot2::aes(x = !!dim1, y = !!dim2, tooltip = .data$interactive_text, data_id = "central"),
     color = "black", fill = "#eeeeee", shape = 3, size = 5, stroke = 1.5,
     na.rm = TRUE, inherit.aes = FALSE
   )
@@ -250,6 +261,7 @@ ggmca_plot <- function(plot_data,
   if (get_data) return(list(
     vars_data = vars_data, mean_point_data = mean_point_data,
     profiles_coord = if (!is.null(profiles)) pc,
+    ordered_coord = if (!is.null(ord_layer)) ord_layer$data,
     ellipses_coord = if (!is.null(ellipses_layer)) ellipses_coord,
     vectors_coord = vd, projections_coord = pl$data, graph_theme_acm = graph_theme_acm
   ))
@@ -262,21 +274,24 @@ ggmca_plot <- function(plot_data,
   neutral  <- vars_data[is.na(vars_data$color_group) & vars_data$role != "clust", ]
   coloured <- vars_data[!is.na(vars_data$color_group) & vars_data$role != "clust", ]
   clusters <- vars_data[vars_data$role == "clust", ]
+  # DESIGN: a hovered cluster's box thickens its gold border -- a css of its own (ggiraph's
+  #   `hover_css`), for its box alone (hover_css(area =)).
   clust_labels <- if (nrow(clusters) != 0) {
-    labels(clusters, label = TRUE, fill = grDevices::rgb(1, 1, 1, alpha = 0.9))
+    labels(clusters, label = TRUE, fill = grDevices::rgb(1, 1, 1, alpha = 0.9),
+           hover_css = hover_css(area = "stroke-width:2.5px;"))
   }
 
   css_hover <- NULL
   plot_output <- if (type == "text") {
-    ggplot2::ggplot() + graph_theme_acm + vl$circle + profiles + ellipses_layer + vl$arrows +
-      pl$layers + labels(vars_data[vars_data$role != "clust", ]) + clust_labels + vl$labels +
-      mean_point_graph
+    ggplot2::ggplot() + graph_theme_acm + vl$circle + profiles + ellipses_layer + ord_layer +
+      vl$arrows + pl$layers + labels(vars_data[vars_data$role != "clust", ]) + clust_labels +
+      vl$labels + mean_point_graph
 
   } else if (type == "points") {
     names_data <- coloured
     names_data$color_group <- paste0("names_", names_data$color_group)
-    ggplot2::ggplot() + graph_theme_acm + vl$circle + profiles + ellipses_layer + vl$arrows +
-      pl$layers + labels(neutral, colour = "black", alpha = 0.8) +
+    ggplot2::ggplot() + graph_theme_acm + vl$circle + profiles + ellipses_layer + ord_layer +
+      vl$arrows + pl$layers + labels(neutral, colour = "black", alpha = 0.8) +
       (if (nrow(coloured) != 0) list(
         ggiraph::geom_text_repel_interactive(
           data = names_data,
@@ -294,15 +309,16 @@ ggmca_plot <- function(plot_data,
       clust_labels + vl$labels + mean_point_graph
 
   } else if (type == "labels") {
-    ggplot2::ggplot() + graph_theme_acm + vl$circle + profiles + ellipses_layer + vl$arrows +
-      pl$layers + labels(neutral, colour = "black") +
+    ggplot2::ggplot() + graph_theme_acm + vl$circle + profiles + ellipses_layer + ord_layer +
+      vl$arrows + pl$layers + labels(neutral, colour = "black") +
       (if (nrow(coloured) != 0) labels(coloured, label = TRUE)) +
       clust_labels + vl$labels + mean_point_graph
 
   } else {
     # facets: the points of each level of the first sup var, and that level's mark
-    css_hover <- ggiraph::girafe_css("stroke:orange;stroke-width:2;",
-                                     text = "color:gold4;stroke:none;")
+    css_hover <- ggiraph::girafe_css(str_c("stroke:", hover_gold(), ";stroke-width:2;"),
+                                     text = str_c("fill:", hover_gold_text(),
+                                                  ";stroke:none;font-weight:bold;"))
     ggplot2::ggplot(data = facet_data,
                     ggplot2::aes(x = !!dim1, y = !!dim2, size = .data$wcount,
                                  color = .data$color_group, group = .data$lvs)) +
@@ -421,18 +437,20 @@ vector_layers <- function(vd, radius, dim1, dim2, proj, text_size, biplot = FALS
                      data_id = !!reveal),
         colour = "black", alpha = shown, linewidth = 0.5, linetype = "dashed",
         inherit.aes = FALSE),
-      ggiraph::geom_label_repel_interactive(
-        data = projections,
-        ggplot2::aes(x = .data$x, y = .data$y, label = .data$label, data_id = !!reveal),
-        colour = grDevices::adjustcolor(ink, alpha.f = shown),
-        fill = grDevices::adjustcolor("white", alpha.f = shown), linewidth = 0,
-        fontface = "bold", size = text_size * 0.85, na.rm = TRUE, inherit.aes = FALSE),
       # an arrow lights up with its name, and shows its tooltip too
       ggiraph::geom_segment_interactive(
         data = vd, ggplot2::aes(x = 0, y = 0, xend = !!dim1, yend = !!dim2,
                                 tooltip = .data$interactive_text, data_id = .data$id),
         colour = ink, linewidth = 0.8, inherit.aes = FALSE,
-        arrow = ggplot2::arrow(length = ggplot2::unit(0.22, "cm")))
+        arrow = ggplot2::arrow(length = ggplot2::unit(0.22, "cm"))),
+      # DESIGN: the coordinates over the arrows, which would cross their boxes, and under the
+      #   variables' names, drawn after (`labels`)
+      ggiraph::geom_label_repel_interactive(
+        data = projections,
+        ggplot2::aes(x = .data$x, y = .data$y, label = .data$label, data_id = !!reveal),
+        colour = grDevices::adjustcolor(ink, alpha.f = shown),
+        fill = grDevices::adjustcolor("white", alpha.f = shown), linewidth = 0,
+        fontface = "bold", size = text_size * 0.85, na.rm = TRUE, inherit.aes = FALSE)
     ),
     labels = ggiraph::geom_label_repel_interactive(
       data = tips,
@@ -486,11 +504,11 @@ level_labels <- function(d, dim1, dim2, label, repel, text_size, colour = NULL, 
 }
 
 # WARNING: ggiraph turns "\n" into <br/> only when a tooltip does not both start and end with an
-#   HTML tag -- such a text it takes for raw HTML, and its lines collapse into one. A tooltip ending
-#   on a tag (a coloured last cell) gets a trailing space, so its lines are always kept.
+#   HTML tag -- such a text it takes for raw HTML, and its lines collapse into one. A tooltip ends on
+#   its body's </table>, so its line breaks are made here, every one of them: none is inside a table.
 #' @keywords internal
 #' @noRd
-ggiraph_text <- function(x) ifelse(grepl(">\\s*$", x), paste0(x, unbrk), x)
+ggiraph_text <- function(x) gsub("\n", "<br/>", x, fixed = TRUE)
 
 # The manual palette: each key its light colour for points, its dark one for names, and the base
 # colour of the points of the cloud. A key beyond the palette takes its last colour.
@@ -583,4 +601,36 @@ facet_points <- function(sup1_individuals, sup1) {
   out <- out[order(out[[sup1]], -out$wcount), ]
   out$lvs <- as.character(out$lvs)
   out
+}
+
+
+# The levels of each `ordered` variable joined in their order by a thin dotted line, so the eye sees
+# at once whether the variable keeps its order along an axis. `ordered_path` says whose: "sup" the
+# supplementary variables, "all" the active ones too, "none" nobody's.
+# DESIGN: drawn under the points and the labels, in the variable's colour (its first level's, the
+#   same along the line), with the variable's hover id, so it lights with its levels, widened then
+#   by a css of its own (ggiraph's `hover_css`, for its line alone: 1.8px, about twice its width at
+#   rest), the other lines keeping theirs; no arrow: the
+#   order is the levels', which the labels already say. A level dropped (discard_levels, outside
+#   the limits) is skipped, the line joining the next one.
+#' @keywords internal
+#' @noRd
+ordered_paths <- function(vars_data, ordered_path, dim1, dim2) {
+  roles <- switch(ordered_path, sup = "sup", all = c("sup", "active"), none = character())
+  if (is.null(vars_data$lv_rank)) return(NULL)
+  d <- vars_data[!is.na(vars_data$lv_rank) & vars_data$role %in% roles &
+                   !is.na(vars_data[[rlang::as_name(dim1)]]) &
+                   !is.na(vars_data[[rlang::as_name(dim2)]]), ]
+  d <- d[order(d$vars, d$lv_rank), ]
+  d <- d[stats::ave(d$lv_rank, d$vars, FUN = length) >= 2, ]
+  if (nrow(d) == 0) return(NULL)
+  first <- match(d$vars, d$vars)
+  d$color_group <- d$color_group[first]
+  d$id          <- d$id[first]
+  ggiraph::geom_path_interactive(
+    data = d,
+    ggplot2::aes(x = !!dim1, y = !!dim2, group = .data$vars, colour = .data$color_group,
+                 data_id = .data$id),
+    hover_css = hover_css(line = "stroke-width:1.8px;"),
+    linewidth = 0.4, linetype = "22", na.rm = TRUE, inherit.aes = FALSE, show.legend = FALSE)
 }

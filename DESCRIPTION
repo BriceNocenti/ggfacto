@@ -1,6 +1,6 @@
 Package: ggfacto
 Title: Graphs for Correspondence Analysis
-Version: 0.5.0
+Version: 0.5.0.9000
 Authors@R: c(
     person(given = "Brice",
            family = "Nocenti",
@@ -36,6 +36,7 @@ Imports:
     FactoMineR (>= 2.0.0),
     ggiraph (>= 0.9.6),
     htmltools (>= 0.5.0),
+    htmlwidgets (>= 1.4.0),
     ggplot2 (>= 4.0.0),
     dplyr (>= 1.0.0),
     forcats (>= 0.5.0),
@@ -54,10 +55,11 @@ Imports:
     grDevices (>= 4.0.0),
     graphics (>= 4.0.0),
     stats (>= 4.0.0),
+    tools (>= 4.0.0),
+    utils (>= 4.0.0),
     scales (>= 1.1.0)
 Suggests: 
     GDAtools (>= 2.0),
-    htmlwidgets (>= 1.4.0),
     knitr (>= 1.30),
     rmarkdown (>= 2.0),
     plotly (>= 4.1.0),

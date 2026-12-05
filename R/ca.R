@@ -14,7 +14,9 @@
 #     dimnames' name, which axis_coord() and hierarchical_clust() look up in the data; all of them
 #     are in `res$source$active`.
 #   - Every level is read by POSITION in `call$Xtot`, which holds the whole table in its order:
-#     FactoMineR make.unique()s level names. `res$source` records each level's variable and name.
+#     FactoMineR make.unique()s level names. `res$source` records each level's variable and name,
+#     and whether its variable is ordered -- a ROW variable only: tabxplor keeps no column
+#     variable's class.
 #   - A level's tooltip is its profile against each variable of the other margin, each block against
 #     its own Total, computed on the table's cells as the MCA's crosstabs are (R/tooltips.R). Its
 #     frequency comes from one block of the other margin, never from all of them, which would
@@ -187,12 +189,17 @@ ca_table <- function(table) {
   if (isTRUE(s$merged)) {
     rvar <- as.character(table$row_var)
     rlv  <- as.character(table$levels)
+    ord  <- attr(table$levels, "ordered")
   } else {
     rvar <- rep(names(table)[1], nrow(table))
     rlv  <- as.character(table[[1]])
+    ord  <- attr(table[[1]], "ordered")
   }
   rvar <- rvar[keep]
   rlv  <- rlv[keep]
+  # WARNING: tabxplor keeps whether a ROW variable is `ordered` (an attribute of its level column),
+  #   and nothing of a column variable's class: only the rows can be joined in their order.
+  rord <- unname(ord[rvar]) %in% TRUE
   # tabxplor names a level two column variables share `<level>_<variable>`
   suffix <- paste0("_", cvar)
   strip  <- endsWith(cols, suffix) & nchar(cols) > nchar(suffix)
@@ -210,7 +217,8 @@ ca_table <- function(table) {
   }
   dimnames(wn) <- dimnames(n) <- list(unique_names(rlv, rvar), unique_names(clv, cvar))
   list(wn = wn, n = if (!isTRUE(all.equal(wn, n))) n,
-       rows = tibble::tibble(var = rvar, lvs = rlv), cols = tibble::tibble(var = cvar, lvs = clv))
+       rows = tibble::tibble(var = rvar, lvs = rlv, ordered = rord),
+       cols = tibble::tibble(var = cvar, lvs = clv, ordered = FALSE))
 }
 
 # The reader of a CA for its graph: each margin's levels by position in `call$Xtot` -- variable,
@@ -254,7 +262,9 @@ ca_model <- function(res) {
     }
     wn <- if (rows) rowSums(Xt[, ka1, drop = FALSE]) else colSums(Xt[ra1, , drop = FALSE])
     n  <- if (rows) rowSums(N[, ka1, drop = FALSE])  else colSums(N[ra1, , drop = FALSE])
+    ordered <- if (!is.null(lv$ordered)) lv$ordered else rep(FALSE, size)
     list(var = var, lvs = lvs, sup = seq_len(size) %in% sup, coord = coord, contrib = contrib,
+         ordered = ordered,
          n = n, wn = wn, W = stats::ave(wn, var, FUN = sum), vars = unique(var))
   }
   list(Xt = Xt, N = N, rows = margin("row"), cols = margin("col"),
@@ -299,9 +309,11 @@ ca_plot_data <- function(res.ca, tooltips, cleannames, color_groups, clust, clus
     rows <- m$rows
     cols <- m$cols
     level <- function(mg, side) {
+      # a level of an `ordered` row variable takes its rank: the table lists its levels in order
+      rank <- ifelse(mg$ordered, stats::ave(seq_along(mg$var), mg$var, FUN = seq_along), NA)
       tibble::tibble(vars = mg$var, raw = mg$lvs, lvs = clean_levels(mg$lvs, cleannames),
                      role = ifelse(mg$sup, "sup", "active"), side = side, n = mg$n,
-                     wcount = mg$wn, W = mg$W)
+                     wcount = mg$wn, W = mg$W, lv_rank = as.integer(rank))
     }
     lv      <- dplyr::bind_rows(level(rows, "row"), level(cols, "col"))
     coord   <- rbind(rows$coord, cols$coord)
@@ -325,7 +337,7 @@ ca_plot_data <- function(res.ca, tooltips, cleannames, color_groups, clust, clus
     }
 
     vars_data <- vars_rows(lv$vars, lv$lvs, lv$role, wcount = lv$wcount, coord = coord,
-                           contrib = contrib)
+                           contrib = contrib, lv_rank = lv$lv_rank)
     vars_data$color_group <- assign_color_groups(
       lv$vars, lv$raw, c(rows$vars, cols$vars, clust_name), color_groups,
       if (!is.null(cl)) clust_name else character(), clust_color_groups)
@@ -381,7 +393,8 @@ ca_plot_data <- function(res.ca, tooltips, cleannames, color_groups, clust, clus
     vars_data$lvs[up] <- toupper(vars_data$lvs[up])
 
     plot_model(dplyr::bind_rows(vars_data[keep, ], central),
-               res = list(eig = m$eig, axes_names = res.ca$axes_names),
+               res = list(eig = m$eig, axes_names = res.ca$axes_names,
+                          axes_reverse = res.ca$axes_reverse),
                clust = if (!is.null(cl)) clust_name else character(), lang = lg)
   })
 }
@@ -453,6 +466,7 @@ ca_clusters <- function(clust, lv) {
 #' out.
 #' @param axes_names Names of all the axes (not just the two selected ones), as a character vector.
 #' @param axes_reverse `1` to invert left and right, `2` to invert up and down, `1:2` for both.
+#' By default, the axes turned by \code{\link{reverse_axes}} on the analysis; `FALSE` for none.
 #' @param actives_in_bold Set the active levels in bold font.
 #' @param sup_in_italic Set the supplementary levels in italics. They are drawn as black text.
 #' @param shift_colors Change the colors of the variables.
@@ -460,6 +474,14 @@ ca_clusters <- function(clust, lv) {
 #' rename the colour groups (printed with `options(ggfacto.verbose = TRUE)`).
 #' @param scale_color_light,scale_color_dark The colours of the points and of the names.
 #' @param get_data Returns the data frames the graph is drawn from, instead of the graph.
+#' @param ordered_path Joins the levels of each \code{ordered} factor in their order, with a thin
+#' dotted line in the variable's colour, to see whether it keeps its order along an axis:
+#' \code{"sup"} (the default) for the supplementary variables, \code{"all"} for the active ones too,
+#' \code{"none"} for none. A variable is joined when it is an ordered factor: make it one with
+#' \code{dplyr::mutate(data, dplyr::across(c(AGE, DIPLOMA), as.ordered))}, or remove the class with
+#' \code{factor(x, ordered = FALSE)}.
+#' In a correspondence analysis, only the row variables can be joined: \pkg{tabxplor} keeps
+#' whether a row variable is ordered, and nothing of a column variable's class.
 #' @param proj Draws, for good, the projections of some levels on the two axes: from each point a
 #' dashed line to each axis, ending on its coordinate there. The names of the levels, as the data
 #' or the graph writes them (case is ignored), as in `proj = c("HEC", "ENS Ulm")`, or `TRUE`
@@ -489,14 +511,14 @@ ggca <- function(res.ca, axes = c(1,2), show_sup = TRUE, xlim, ylim, out_lims_mo
                  type = c("points", "text", "labels"), text_repel = TRUE, uppercase = "col",
                  tooltips = c("row", "col"), rowtips_subtitle, coltips_subtitle,
                  rowcolor_numbers, colcolor_numbers, cleannames = TRUE, filter,
-                 title, text_size = 3.5, dist_labels = c("auto", 0.12), right_margin = 0,
+                 title, text_size = 3, dist_labels = c("auto", 0.12), right_margin = 0,
                  size_scale_max = NULL, use_theme = TRUE,
                  clust, color_groups = "^.{0}", clust_color_groups = "^.+$",
                  keep_levels, discard_levels, axes_names = NULL, axes_reverse = NULL,
                  actives_in_bold = TRUE, sup_in_italic = TRUE, shift_colors = 0,
                  colornames_recode, scale_color_light = material_colors_light(),
                  scale_color_dark = material_colors_dark(), get_data = FALSE, proj = NULL,
-                 lang = NULL) {
+                 lang = NULL, ordered_path = c("sup", "all", "none")) {
   # The former arguments keep their places; each says once what replaces it.
   if (!missing(rowtips_subtitle) || !missing(coltips_subtitle)) deprecated_notice(
     "ggca::tips_subtitle", str_c("ggca(rowtips_subtitle =, coltips_subtitle =) are deprecated: ",
@@ -531,5 +553,5 @@ ggca <- function(res.ca, axes = c(1,2), show_sup = TRUE, xlim, ylim, out_lims_mo
              scale_color_light = scale_color_light, scale_color_dark = scale_color_dark,
              text_size = text_size, size_scale_max = size_scale_max, dist_labels = dist_labels,
              right_margin = right_margin, use_theme = use_theme, get_data = get_data,
-             proj = proj)
+             proj = proj, ordered_path = ordered_path)
 }

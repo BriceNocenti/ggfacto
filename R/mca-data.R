@@ -189,9 +189,8 @@ mca_ingress <- function(expr, env, data, active_vars, wt, excl, ncp, graph, filt
 #' @param axes The axes to print, as a numeric vector of length 2.
 #' @param axes_names Names of all the axes (not just the two selected ones),
 #' as a character vector.
-#' @param axes_reverse Possibility to reserve the coordinates of the axes by providing
-#' a numeric vector : `1` to invert left and right ; `2` to invert up and down ;
-#' `1:2` to invert both.
+#' @param axes_reverse `1` to invert left and right, `2` to invert up and down, `1:2` for both.
+#' By default, the axes turned by \code{\link{reverse_axes}} on the analysis; `FALSE` for none.
 #' @param xlim,ylim Horizontal and vertical axes limits,
 #' as double vectors of length 2.
 #' @param cleannames Set to \code{TRUE} to clean levels names, by removing
@@ -275,6 +274,12 @@ mca_ingress <- function(expr, env, data, active_vars, wt, excl, ncp, graph, filt
 #' @param use_theme By default, a specific \code{ggplot2} theme is used.
 #' Set to \code{FALSE} to customize your own \code{\link[ggplot2:theme]{theme}}.
 #' @param get_data Returns the data frame to create the plot instead of the plot itself.
+#' @param ordered_path Joins the levels of each \code{ordered} factor in their order, with a thin
+#' dotted line in the variable's colour, to see whether it keeps its order along an axis:
+#' \code{"sup"} (the default) for the supplementary variables, \code{"all"} for the active ones too,
+#' \code{"none"} for none. A variable is joined when it is an ordered factor: make it one with
+#' \code{dplyr::mutate(data, dplyr::across(c(AGE, DIPLOMA), as.ordered))}, or remove the class with
+#' \code{factor(x, ordered = FALSE)}.
 #' @param proj Draws, for good, the projections of some levels on the two axes: from each point a
 #' dashed line to each axis, ending on its coordinate there. The names of the levels, as the data
 #' or the graph writes them (case is ignored), as in `proj = c("Fillon", "Abstention")`, or `TRUE`
@@ -335,9 +340,9 @@ ggmca <-
            shift_colors = 0, colornames_recode,
            scale_color_light = material_colors_light(),
            scale_color_dark  = material_colors_dark(),
-           text_size = 3.5, size_scale_max = NULL, dist_labels = c("auto", 0.04),
+           text_size = 3, size_scale_max = NULL, dist_labels = c("auto", 0.04),
            right_margin = 0, use_theme = TRUE, get_data = FALSE, proj = NULL, lang = NULL,
-           dat, cah, cah_color_groups
+           ordered_path = c("sup", "all", "none"), dat, cah, cah_color_groups
   ) {
     # Renamed in 0.4.0; they sit last so no positional call can reach them.
     if (!missing(dat) && missing(data)) data <- renamed_arg(dat, "dat", "data", "ggmca")
@@ -372,7 +377,8 @@ ggmca <-
                scale_color_dark  = scale_color_dark,
                text_size = text_size, size_scale_max = size_scale_max,
                dist_labels = dist_labels, right_margin = right_margin,
-               use_theme = use_theme, get_data = get_data, proj = proj
+               use_theme = use_theme, get_data = get_data, proj = proj,
+               ordered_path = ordered_path
     )
   }
 
@@ -455,10 +461,17 @@ mca_plot_data <- function(res.mca, data, sup_vars, active_tables, tooltip_vars_1
 
     # WARNING: FactoMineR's rows are bound by POSITION (the model's levels): it renames levels.
     lv <- m$levels[m$levels$kept, ]
+    # an active variable is `ordered` in the data, else in the data the analysis was given
+    act_src <- if (!is.null(data)) data else as.data.frame(res.mca$call$X)
+    rank <- rep(NA_integer_, nrow(lv))
+    for (v in unique(lv$vars)) {
+      x <- act_src[[v]]
+      rank[lv$vars == v] <- level_ranks(lv$lvs[lv$vars == v], is.ordered(x), levels(x))
+    }
     vars_data <- dplyr::bind_rows(
       vars_rows(lv$vars, clean_levels(lv$lvs, cleannames), "active",
                 id = as.integer(forcats::as_factor(lv$vars)) + 1000L, wcount = lv$wn,
-                coord = m$var$coord, contrib = m$var$contrib),
+                coord = m$var$coord, contrib = m$var$contrib, lv_rank = rank),
       sup_rows(units, m$coord[units$..profile, , drop = FALSE], sup_vars, m$vs, clust,
                color_groups, clust_color_groups, keep_levels, discard_levels, cleannames),
       central_row(m$W, ncol(m$var$coord))
@@ -515,7 +528,8 @@ mca_plot_data <- function(res.mca, data, sup_vars, active_tables, tooltip_vars_1
     }
 
     plot_model(vars_data, ind_data, individuals,
-               res = list(eig = m$eig, axes_names = res.mca$axes_names), clust = clust,
+               res = list(eig = m$eig, axes_names = res.mca$axes_names,
+                          axes_reverse = res.mca$axes_reverse), clust = clust,
                lang = lg)
   })
 }
@@ -541,6 +555,6 @@ profile_headings <- function(ind_data) {
   in_clust <- vctrs::vec_group_id(ind_data$clust)
   rank <- paste0(stats::ave(ind_data$nb, in_clust, FUN = seq_along), "/",
                  stats::ave(ind_data$nb, in_clust, FUN = length))
-  list(bold(gettextf("Cluster: %s", ind_data$clust)),
+  list(bold(clust_heading(ind_data$clust)),
        bold(gettextf("Answer profile n\u00b0%s", rank)))
 }

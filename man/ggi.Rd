@@ -38,13 +38,13 @@ in an \code{<iframe>}: the graph fills the window or the frame it is opened in.}
 
 \item{dir}{If saved as file, the directory in which to save the html widget.
 Default to temporary directory. Set global option \code{"ggfacto.export_dir"}
-with \code{link[base:options](options)} to change default directory.}
+with \code{\link[base:options]{options}} to change default directory.}
 
 \item{name}{The name of the file to save.}
 
 \item{replace}{Replace file ? By default, number added to find a new name.}
 
-\item{open}{Should the resulting file be opened at once ?}
+\item{open}{Should the resulting file be opened at once, in the browser ?}
 
 \item{...}{Additional arguments to pass to \code{\link[ggiraph:girafe]{girafe}} and
 \code{\link[ggiraph:dsvg]{dsvg}}. The widget embeds the Liberation Sans font alone;

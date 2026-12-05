@@ -12,7 +12,7 @@ clust_tab(
   pct = "col",
   excl = NA,
   color = "difference",
-  row_tot = "\% of population",
+  row_tot = NULL,
   cleannames = TRUE,
   ...,
   wt
@@ -48,7 +48,8 @@ default), percentages are coloured by their difference with the whole population
 their difference in standard deviations --- but not both in one table, which a single ladder
 cannot grade: there, means stay uncoloured, and `"ratio"` colours every row.}
 
-\item{row_tot}{The name of the row giving each cluster's share of the population.}
+\item{row_tot}{The name of the row giving each cluster's share of the population. By default,
+\dQuote{\% of population}, in the session's language.}
 
 \item{cleannames}{Set to \code{FALSE} to keep the level and cluster names as they are, prefix
 numbers like \code{"1-"} and text in parentheses included.}

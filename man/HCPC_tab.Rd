@@ -12,7 +12,7 @@ HCPC_tab(
   excl = NA,
   color = "difference",
   pct = "col",
-  row_tot = "\% of population",
+  row_tot = NULL,
   cleannames = TRUE,
   ...
 )
@@ -40,7 +40,8 @@ cannot grade: there, means stay uncoloured, and `"ratio"` colours every row.}
 \item{pct}{`"col"` (default) reads each cluster as a distribution: of the people in this cluster,
 what percentage are in this level. `"row"` reads each level as a distribution across clusters.}
 
-\item{row_tot}{The name of the row giving each cluster's share of the population.}
+\item{row_tot}{The name of the row giving each cluster's share of the population. By default,
+\dQuote{\% of population}, in the session's language.}
 
 \item{cleannames}{Set to \code{FALSE} to keep the level and cluster names as they are, prefix
 numbers like \code{"1-"} and text in parentheses included.}

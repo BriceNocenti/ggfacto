@@ -22,7 +22,7 @@ ggca(
   cleannames = TRUE,
   filter,
   title,
-  text_size = 3.5,
+  text_size = 3,
   dist_labels = c("auto", 0.12),
   right_margin = 0,
   size_scale_max = NULL,
@@ -42,7 +42,8 @@ ggca(
   scale_color_dark = material_colors_dark(),
   get_data = FALSE,
   proj = NULL,
-  lang = NULL
+  lang = NULL,
+  ordered_path = c("sup", "all", "none")
 )
 }
 \arguments{
@@ -105,7 +106,8 @@ out.}
 
 \item{axes_names}{Names of all the axes (not just the two selected ones), as a character vector.}
 
-\item{axes_reverse}{`1` to invert left and right, `2` to invert up and down, `1:2` for both.}
+\item{axes_reverse}{`1` to invert left and right, `2` to invert up and down, `1:2` for both.
+By default, the axes turned by \code{\link{reverse_axes}} on the analysis; `FALSE` for none.}
 
 \item{actives_in_bold}{Set the active levels in bold font.}
 
@@ -126,6 +128,15 @@ or the graph writes them (case is ignored), as in `proj = c("HEC", "ENS Ulm")`, 
 for all of them. By default, none.}
 
 \item{lang}{\code{NULL} (the session's language), \code{"en"} or \code{"fr"}.}
+
+\item{ordered_path}{Joins the levels of each \code{ordered} factor in their order, with a thin
+dotted line in the variable's colour, to see whether it keeps its order along an axis:
+\code{"sup"} (the default) for the supplementary variables, \code{"all"} for the active ones too,
+\code{"none"} for none. A variable is joined when it is an ordered factor: make it one with
+\code{dplyr::mutate(data, dplyr::across(c(AGE, DIPLOMA), as.ordered))}, or remove the class with
+\code{factor(x, ordered = FALSE)}.
+In a correspondence analysis, only the row variables can be joined: \pkg{tabxplor} keeps
+whether a row variable is ordered, and nothing of a column variable's class.}
 }
 \value{
 A \code{\link[ggplot2:ggplot]{ggplot}} object, to which elements can be added with

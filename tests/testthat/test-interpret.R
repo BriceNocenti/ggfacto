@@ -323,7 +323,7 @@ test_that("several levels of one question on one side are all kept, on continuat
 })
 
 test_that("an MCA and a CA interpret their first three axes by default, fewer when they have fewer", {
-  axes_of <- function(tab) unique(sub(":.*", "", as.character(tab$Axe)))
+  axes_of <- function(tab) unique(sub(" \\(.*", "", as.character(tab$Axe)))
   expect_identical(axes_of(mca_interpret(fx_mca())), c("Axe 1", "Axe 2", "Axe 3"))
   expect_identical(axes_of(ca_interpret(fx_ca())), c("Axe 1", "Axe 2"))
 })
@@ -476,12 +476,21 @@ test_that("the eigenvalue table totals the whole cloud, truncation included", {
 })
 
 test_that("eigenvalues() is the table interpret() hangs under its own, alone", {
+  # the same table, carried as a summary: it prints its columns in its language, with no tooltip
   under <- function(x, ...) tabxplor::get_footer_tabs(interpret(x, ...))[[1]]
-  expect_identical(eigenvalues(fx_mca()), under(fx_mca()))
-  expect_identical(eigenvalues(fx_ca()),  under(fx_ca()))
-  expect_identical(eigenvalues(fx_pca()), under(fx_pca()))
-  expect_identical(eigenvalues(fx_mca(), n_axes = 2, color = FALSE),
-                   under(fx_mca(), n_axes = 2, color = FALSE))
+  alone <- function(x, ...) gda_plain(eigenvalues(x, ...))
+  plain <- function(x) {
+    attr(x, "ggfacto_render") <- NULL
+    x
+  }
+  expect_s3_class(eigenvalues(fx_mca()), "ggfacto_summary")
+  expect_identical(plain(alone(fx_mca(), lang = "en")), under(fx_mca(), lang = "en"))
+  expect_identical(plain(alone(fx_ca(), lang = "en")),  under(fx_ca(), lang = "en"))
+  expect_identical(plain(alone(fx_pca(), lang = "en")), under(fx_pca(), lang = "en"))
+  expect_identical(plain(alone(fx_mca(), n_axes = 2, color = FALSE, lang = "en")),
+                   under(fx_mca(), n_axes = 2, color = FALSE, lang = "en"))
+  html <- as.character(gda_render(eigenvalues(fx_ca())))
+  expect_false(grepl("title=", html, fixed = TRUE))
   expect_error(eigenvalues(lm(mpg ~ hp, mtcars)), "reads a multiple correspondence")
 })
 
@@ -627,4 +636,70 @@ test_that("mean_sd_tab() says it is retired, and names its replacement", {
   e <- ggfacto:::deprecated_args_warned
   rm(list = ls(envir = e), envir = e)
   expect_warning(mean_sd_tab(mtcars, 1:3), "interpret\\(\\)")
+})
+
+# --- reverse_axes ---------------------------------------------------------------------------------
+
+test_that("an axis heading is short, and carries the axis's name", {
+  t <- mca_interpret(name_axes(fx_mca(), "a habit / an outing"), axes = 1:2, lang = "en")
+  heads <- unique(as.character(t$Axe))
+  expect_match(heads[1], "^Axe 1 \\([0-9.]+%\\) \u2014 a habit / an outing$")
+  expect_match(heads[2], "^Axe 2 \\([0-9.]+%\\)$")
+})
+
+test_that("reverse_axes() swaps the sides of interpret(), and interpret(axes_reverse =) too", {
+  sides <- function(t) list(pos = t$Positive_levels, neg = t$Negative_levels)
+  plain <- sides(mca_interpret(fx_mca(), axes = 1, eig = FALSE))
+  turned <- sides(mca_interpret(reverse_axes(fx_mca(), 1), axes = 1, eig = FALSE))
+  expect_identical(turned$pos, plain$neg)
+  expect_identical(turned$neg, plain$pos)
+  expect_identical(sides(mca_interpret(fx_mca(), axes = 1, eig = FALSE, axes_reverse = 1)), turned)
+  # FALSE overrides the analysis's own
+  expect_identical(sides(mca_interpret(reverse_axes(fx_mca(), 1), axes = 1, eig = FALSE,
+                                       axes_reverse = FALSE)), plain)
+  # an axis not reversed is untouched
+  expect_identical(sides(mca_interpret(reverse_axes(fx_mca(), 2), axes = 1, eig = FALSE)), plain)
+  ca <- function(res) ca_interpret(res, axes = 1, eig = FALSE)$Positive_levels
+  expect_identical(ca(reverse_axes(fx_ca_multi(), 1)),
+                   ca_interpret(fx_ca_multi(), axes = 1, eig = FALSE)$Negative_levels)
+  coord <- function(res) vctrs::field(pca_interpret(res, axes = 1, eig = FALSE)$`coord_Axe 1`, "mean")
+  expect_equal(coord(reverse_axes(fx_pca(), 1)), -coord(fx_pca()))
+})
+
+test_that("reverse_axes() turns the graph and axis_coord(), and leaves the clusters as they were", {
+  local_null_device()
+  rev <- reverse_axes(fx_mca(), 1)
+  d1 <- quietly(ggmca(fx_mca(), profiles = FALSE, get_data = TRUE))$vars_data
+  d2 <- quietly(ggmca(rev, profiles = FALSE, get_data = TRUE))$vars_data
+  expect_equal(d2$`Dim 1`, -d1$`Dim 1`)
+  expect_equal(d2$`Dim 2`, d1$`Dim 2`)
+  # `axes_reverse` stays the graph's positions: axis 1 drawn vertically is position 2
+  d3 <- quietly(ggmca(rev, axes = c(2, 1), profiles = FALSE, get_data = TRUE))$vars_data
+  expect_equal(d3$`Dim 1`, -d1$`Dim 1`)
+  d4 <- quietly(ggmca(rev, profiles = FALSE, get_data = TRUE, axes_reverse = FALSE))$vars_data
+  expect_equal(d4$`Dim 1`, d1$`Dim 1`)
+  expect_equal(axis_coord(rev, 1), -axis_coord(fx_mca(), 1))
+  expect_equal(axis_coord(rev, 1:2)$axis2, axis_coord(fx_mca(), 1:2)$axis2)
+  expect_identical(hierarchical_clust(rev, ncp = 3, nb_clust = 4, tree = FALSE),
+                   hierarchical_clust(fx_mca(), ncp = 3, nb_clust = 4, tree = FALSE))
+  expect_error(reverse_axes(fx_mca(), 99), "between 1 and")
+  expect_length(reverse_axes(rev, NULL)$axes_reverse, 0)
+})
+
+test_that("interpret() prints the levels as the graph does, numbering prefixes cleaned off", {
+  set.seed(3)
+  g <- sample(1:3, 300, TRUE)
+  d <- data.frame(A = factor(paste0(g, "-a", g)),
+                  B = factor(ifelse(stats::runif(300) < 0.8, paste0(g, "-b", g), "4-b4")),
+                  C = factor(sample(c("1-c1", "2-c2"), 300, TRUE)))
+  res <- fit_mca(d, 1:3)
+  lv  <- function(t) unique(c(t$Positive_levels, t$Negative_levels))
+  shown <- setdiff(lv(mca_interpret(res, axes = 1:2, eig = FALSE)), "")
+  expect_false(any(grepl("^[0-9]-", shown)))
+  expect_true(any(grepl("^[0-9]-", lv(mca_interpret(res, axes = 1:2, eig = FALSE,
+                                                     cleannames = FALSE)))))
+  # tabxplor's option builds tab()s; interpret() cleans whatever it says
+  withr::with_options(list(tabxplor.cleannames = FALSE),
+                      expect_identical(setdiff(lv(mca_interpret(res, axes = 1:2, eig = FALSE)), ""),
+                                       shown))
 })

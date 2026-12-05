@@ -14,8 +14,11 @@
 # See: CLAUDE.md section ggfacto architecture > The FactoMineR contract.
 
 hc <- function(...) hierarchical_clust(..., tree = FALSE)
+# HCPC()'s clusters, under the names hierarchical_clust() gives them by default ("Cluster 1")
 hcpc <- function(fit, ...) {
-  FactoMineR::HCPC(fit, graph = FALSE, description = FALSE, ...)$data.clust
+  out <- FactoMineR::HCPC(fit, graph = FALSE, description = FALSE, ...)$data.clust
+  out$clust <- name_clusters(out$clust, NULL)
+  out
 }
 
 # A CA with enough levels on both margins to be worth clustering.
@@ -279,7 +282,7 @@ test_that("clust_tab of a PCA grades its means, and puts the population under th
   d$clust <- hc(fx_pca(), ncp = 2, nb_clust = 3)
   tab <- clust_tab(fx_pca(), d, clust)
   expect_setequal(as.character(tab$variables), names(d)[1:7])
-  expect_true(any(!is.na(tabxplor::fmt_get_color_code(tab$`1`))))
+  expect_true(any(!is.na(tabxplor::fmt_get_color_code(tab[[levels(d$clust)[1]]]))))
   expect_true("% of population" %in% as.character(tabxplor::get_footer_tabs(tab)[[1]]$lvs))
 })
 
@@ -315,10 +318,10 @@ test_that("clust_tab hides excluded levels, the missing answers first", {
 
 test_that("clust_tab cleans the cluster names once, for the level rows and the population rows", {
   d <- fx_tea_clust()
-  d$clust <- forcats::fct_relabel(d$clust, ~ paste0(.x, "-Cluster ", .x))
+  d$clust <- forcats::fct_relabel(d$clust, ~ paste0(seq_along(.x), "-", .x))
   tab <- clust_tab(fx_mca(), d, clust)
   expect_false(any(grepl("^[0-9]-", names(tab))))
-  expect_true(all(paste0("Cluster ", levels(fx_tea_clust()$clust)) %in% names(tab)))
+  expect_true(all(levels(fx_tea_clust()$clust) %in% names(tab)))
   expect_true(any(grepl("^1-", names(clust_tab(fx_mca(), d, clust, cleannames = FALSE)))))
 })
 

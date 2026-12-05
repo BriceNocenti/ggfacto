@@ -1,3 +1,12 @@
+# ggfacto (development version)
+
+* `ggfacto()`: the categories of an ordered factor are joined by a dotted line, in their order (`ordered_path`, supplementary variables by default). Text is smaller by default (`text_size = 3`), and a hovered element turns gold.
+* Tooltips lay out their crosstabs as tables: numbers aligned, each variable of several categories ruled apart, a smaller font.
+* `reverse_axes()` turns axes around on the analysis: graphs, `interpret()` (new `axes_reverse`) and `axis_coord()` follow.
+* `interpret()`: short axis headings, `Axe 1 (23.4%)`; columns and the eigenvalue table printed in the session's language; a correspondence analysis lists each category under its own variable, and its summary rows name the margin. `eigenvalues()` carries no tooltips.
+* `hierarchical_clust()` names unnamed clusters `"Cluster 1"`, `"Cluster 2"`, ... (`"Classe 1"` in French). `clust_tab()` translates its population row.
+* `ggsave2()` keeps a directory whose path holds a dot, takes the extension written in `name`, and opens the file in the system's viewer.
+
 # ggfacto 0.5.0
 
 * `correspondence_analysis()`: new `active_vars` (juxtaposed tables) and `sup_levels`.

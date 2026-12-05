@@ -16,7 +16,8 @@
 #     split is also the seam a jamovi module keeps in its state.
 #   - The clusters are a column of the data frame, never an HCPC object, written back by
 #     to_data_rows() (R/model.R): aligned on the mutate() they are written in, else on the frame the
-#     analysis started from.
+#     analysis started from. Unnamed, they are "Cluster 1", "Cluster 2"..., in the session's
+#     language.
 #   - clust_tab() reads the analysis -- its active variables, weights and fitted rows -- so nothing
 #     is given twice. HCPC_tab() and a data frame given first are the former form, on one builder.
 # See: CLAUDE.md section ggfacto architecture > The FactoMineR contract, and
@@ -71,8 +72,8 @@
 #' never reused. The last 20 trees are kept; `options(ggfacto.clust_cache = 50)` keeps more, and
 #' `options(ggfacto.clust_cache = 0)` none.
 #'
-#' @return A factor with the clusters, `"1"`, `"2"`, etc. or their `names`, numbered along the first
-#' axis and returned invisibly: a bare call only draws the tree. Inside \code{dplyr::mutate()}, it
+#' @return A factor with the clusters, `"Cluster 1"`, `"Cluster 2"`, etc. (in the session's
+#' language) or their `names`, numbered along the first axis and returned invisibly: a bare call only draws the tree. Inside \code{dplyr::mutate()}, it
 #' has one value per row of that data frame, and `NA` on the rows the analysis did not use (when it
 #' was made on a subset of the population). Outside \code{mutate()}, it has one value per row of the
 #' data frame the analysis started from. For a correspondence analysis, each row of the data frame
@@ -139,7 +140,7 @@ hierarchical_clust <- function(res, ncp, nb_clust = -1, tree = nb_clust == -1, c
   hc  <- cut_ward_tree(cached_ward_tree(pts$coord, pts$w, pts$groups), pts$coord, pts$w,
                        nb_clust, consol)
   if (tree) plot_clust_tree(hc, labels = inherits(res, "CA"), ncp = ncp)
-  clust <- if (is.null(names)) hc$clust else name_clusters(hc$clust, names)
+  clust <- name_clusters(hc$clust, names)
 
   # invisible: a bare call, made to look at the tree, must not print one cluster per individual
   if (inherits(res, "CA")) {
@@ -298,10 +299,13 @@ auto_nb_clust <- function(gain, n, d) {
   which.max(quot) + 2L
 }
 
-# The clusters renamed by `names`: positional, as in fct_recode() ("Name" = 1), or the other way
+# The clusters named: by `names`, positional as in fct_recode() ("Name" = 1), or the other way
 # round ("1" = "Name") when only that reading fits. The order of `nm` is the order of the levels.
 name_clusters <- function(clust, nm) {
   ids  <- levels(clust)
+  # DESIGN: unnamed, a cluster says what it is -- "Cluster 2", in the session's language -- where a
+  #   bare "2" read as a number in a table, a legend or a tooltip.
+  if (is.null(nm)) nm <- gettextf("Cluster %s", ids)
   from <- ids
   to   <- as.character(nm)
   keys <- names(nm)
@@ -403,7 +407,8 @@ clust_tree_caption <- function(k, between, ncp, lang = NULL) {
 #' default), percentages are coloured by their difference with the whole population, and means by
 #' their difference in standard deviations --- but not both in one table, which a single ladder
 #' cannot grade: there, means stay uncoloured, and `"ratio"` colours every row.
-#' @param row_tot The name of the row giving each cluster's share of the population.
+#' @param row_tot The name of the row giving each cluster's share of the population. By default,
+#' \dQuote{\% of population}, in the session's language.
 #' @param cleannames Set to \code{FALSE} to keep the level and cluster names as they are, prefix
 #' numbers like \code{"1-"} and text in parentheses included.
 #' @param ... Additional arguments to pass to \code{\link[tabxplor]{tab}}.
@@ -436,7 +441,7 @@ clust_tree_caption <- function(k, between, ncp, lang = NULL) {
 #'   dplyr::mutate(clust = hierarchical_clust(res.pca, ncp = 2, nb_clust = 3))
 #' clust_tab(res.pca, cars, clust)
 clust_tab <- function(res, data, clust, row_vars, pct = "col", excl = NA, color = "difference",
-                      row_tot = "% of population", cleannames = TRUE, ..., wt) {
+                      row_tot = NULL, cleannames = TRUE, ..., wt) {
   # The former form, a data frame first, binds to HCPC_tab()'s signature argument for argument.
   if (missing(res) || is.data.frame(res)) {
     call <- sys.call()
@@ -495,7 +500,7 @@ clust_tab <- function(res, data, clust, row_vars, pct = "col", excl = NA, color 
 #' @keywords internal
 #' @export
 HCPC_tab <- function(data, row_vars = character(), clust, wt, excl = NA,
-                     color = "difference", pct = "col", row_tot = "% of population",
+                     color = "difference", pct = "col", row_tot = NULL,
                      cleannames = TRUE, ...) {
   deprecated_fn("HCPC_tab", msg = str_c(
     "HCPC_tab() and clust_tab(data, ...) are deprecated: use clust_tab(res, data, clust)."))
@@ -513,6 +518,7 @@ HCPC_tab <- function(data, row_vars = character(), clust, wt, excl = NA,
 # needs no transposition at all.
 clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot, cleannames,
                             ...) {
+  if (is.null(row_tot)) row_tot <- gettext("% of population")
   data <- data |>
     dplyr::select(tidyselect::all_of(row_vars), tidyselect::all_of(wt),
                   clust = tidyselect::all_of(clust)) |>

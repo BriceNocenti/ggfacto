@@ -164,3 +164,20 @@ quietly <- function(expr) {
   utils::capture.output(out <- suppressMessages(force(expr)))
   out
 }
+
+# A tooltip read as lines, "level: +diff% value", whatever markup lays it out: a body is an html
+# table (R/tooltips.R), a rendered tooltip has its "\n" made <br/>. The tests assert what a tooltip
+# SAYS; test-tooltips.R pins the table it is laid out in.
+tip_text <- function(x) {
+  x <- gsub("<br/>", "\n", x, fixed = TRUE)
+  x <- gsub("</?table[^>]*>", "", x)
+  x <- gsub("<td class=ggl>[^<]*", "", x)                 # the legend of the figure columns
+  x <- gsub("<tr class=ggl><td>", "", x, fixed = TRUE)
+  x <- gsub("<tr class=ggh><td(?: colspan=[0-9]+)?>", "\n", x, perl = TRUE)
+  # a row: its label, its value, then its difference and its ratio when the table has them; read
+  # as "label: diff value", the ratio left out
+  x <- gsub(paste0("<tr[^>]*><td>([^\n]*?)<td>((?:(?!<tr|\n).)*?)",
+                   "(?:<td>((?:(?!<tr|<td>|\n).)*))?(?:<td>((?:(?!<tr|\n).)*))?(?=<tr|\n|$)"),
+            "\n\\1: \\3 \\2", x, perl = TRUE)
+  gsub(": {2,}", ": ", x)
+}

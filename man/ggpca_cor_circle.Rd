@@ -9,7 +9,7 @@ ggpca_cor_circle(
   axes = c(1, 2),
   proj = FALSE,
   interactive = FALSE,
-  text_size = 3.5,
+  text_size = 3,
   lang = NULL,
   axes_names = NULL,
   axes_reverse = NULL,
@@ -36,7 +36,8 @@ would make it. By default, a \code{\link[ggplot2]{ggplot}}, to which elements ca
 
 \item{axes_names}{Names of all the axes, as a character vector.}
 
-\item{axes_reverse}{`1` to invert left and right, `2` to invert up and down, `1:2` for both.}
+\item{axes_reverse}{`1` to invert left and right, `2` to invert up and down, `1:2` for both.
+By default, the axes turned by \code{\link{reverse_axes}} on the analysis; `FALSE` for none.}
 
 \item{title}{The title of the graph.}
 

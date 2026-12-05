@@ -35,7 +35,7 @@ git checkout dev && git pull
 
 # 2. Branch + strip development-only files
 git checkout -b release/x.y.z
-git rm -r -q dev CLAUDE.md          # plus .claude/ if it is ever tracked
+git rm -r -q dev CLAUDE.md .claude  # .claude/ holds the skills, development-only
 git commit -m "release x.y.z: strip development-only files"
 
 # 2b. Prove the release tree IS dev minus the strip list. BOTH must print nothing.

@@ -520,12 +520,14 @@ test_that("correspondence_analysis reads a tab's counts and keeps its variables'
   expect_equal(correspondence_analysis(pct)$eig, res$eig)
 })
 
-test_that("ca_interpret names the two margins a correspondence_analysis kept", {
+test_that("ca_interpret lists each level under its variable, and totals each margin", {
   withr::local_options(tabxplor.print = "console")
-  txt <- utils::capture.output(print(ca_interpret(correspondence_analysis(
-    tabxplor::tab(forcats::gss_cat, race, marital))), n = Inf, width = Inf))
-  expect_true(any(grepl("race", txt, fixed = TRUE)))
-  expect_false(any(grepl("Rows", txt, fixed = TRUE)))
+  tab <- ca_interpret(correspondence_analysis(tabxplor::tab(forcats::gss_cat, race, marital)),
+                      lang = "en")
+  groups <- as.character(tab$Variable)
+  expect_true(all(c("race", "marital") %in% groups))
+  expect_true(all(c("Rows: above mean ctr", "Columns: above mean ctr") %in% groups))
+  expect_false(any(grepl("race: ", groups, fixed = TRUE)))
 })
 
 

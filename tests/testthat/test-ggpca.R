@@ -46,7 +46,7 @@ test_that("a supplementary level's tooltip holds tab()'s means and colours", {
     lvs <- as.character(direct[[1]])
     for (v in fx_pca_vars()) {
       for (lv in setdiff(lvs, "Total")) {
-        body <- vd$interactive_text[vd$vars == sv & as.character(vd$lvs) == lv]
+        body <- tip_text(vd$interactive_text[vd$vars == sv & as.character(vd$lvs) == lv])
         line <- regmatches(body, regexpr(paste0("\n", v, ": [^\n]*"), body))
         # the colour is read on the whole column: a cell alone has no Total to be measured against
         colour <- tabxplor::fmt_get_color_code(direct[[v]])[lvs == lv]
@@ -99,10 +99,15 @@ test_that("the biplot rescales the circle onto the cloud, and keeps the correlat
   radius <- stats::quantile(sqrt(rowSums(cloud^2)), 0.9, names = FALSE)
   cor    <- fx_pca2()$var$coord[, 1:2]
   expect_equal(unname(as.matrix(pd$vectors_coord[c("Dim 1", "Dim 2")])), unname(cor * radius))
-  expect_match(pd$vectors_coord$interactive_text[1], "^<b>mpg</b>\nmean \\(cv\\): [0-9.]+ \\([0-9]+%\\)\nCoord")
-  expect_match(pd$mean_point_data$interactive_text, "n: 32", fixed = TRUE)
-  expect_match(pd$mean_point_data$interactive_text, "mpg: [0-9.]+ \\([0-9]+%\\)")
-  expect_false(grepl("Frequency", pd$mean_point_data$interactive_text))
+  # an arrow: its mean and its coefficient of variation, then a coordinate per axis -- under
+  # scale.unit the correlation itself, said once
+  expect_match(tip_text(pd$vectors_coord$interactive_text[1]),
+               "^<b>mpg</b>\n\nmean: [0-9.]+\ncoeff variation: [0-9]+%\n<b>Coordinates:</b>\nAxe 1: -?[0-9.]+\n")
+  expect_false(grepl("cor.", pd$vectors_coord$interactive_text[1], fixed = TRUE))
+  central <- tip_text(pd$mean_point_data$interactive_text)
+  expect_match(central, "n: 32", fixed = TRUE)
+  expect_match(central, "mpg: [0-9.]+ \\([0-9]+%\\)")
+  expect_false(grepl("Frequency", central))
   expect_null(ggpca(fx_pca2(), variables = FALSE, get_data = TRUE)$vectors_coord)
 })
 
@@ -126,7 +131,7 @@ test_that("the circle's tooltips name every axis, from the tenth on too", {
   res <- withr::with_seed(1, PCA2(d, 1:11))
   txt <- ggplot2::ggplot_build(ggpca_cor_circle(res))$data
   txt <- unlist(lapply(txt, function(x) x$tooltip))
-  expect_true(any(grepl("Coord axe 10:", gsub(unbrk, " ", txt), fixed = TRUE)))
+  expect_true(any(grepl("\nAxe 10: ", tip_text(txt), fixed = TRUE)))
 })
 
 test_that("the biplot's circle is graduated, its axes read in the individuals' colour", {
@@ -148,7 +153,10 @@ test_that("an arrow is hoverable, and its projections, shown at hover, never cat
   # hidden until then, the gold box included
   expect_match(svg, "[data-reveal] { pointer-events:none; fill-opacity:0; stroke-opacity:0; }",
                fixed = TRUE)
-  expect_match(svg, "polygon[data-reveal] { fill:#ffe348 !important; }", fixed = TRUE)
+  # a revealed coordinate's box is light, its border gold; the projection lines pulse when shown
+  expect_match(svg, "polygon[data-reveal] { fill:#fff8e1 !important; stroke:#e6ae02 !important;",
+               fixed = TRUE)
+  expect_match(svg, "line[data-reveal='1001'] { animation:ggpulse", fixed = TRUE)
   expect_match(svg, ":has([data-id='1001'].hover_data_svg_", fixed = TRUE)
   expect_match(svg, "stroke='#34515E'[^>]*data-id='1001'")
   # drawn for good, the projections are plain elements, nothing to reveal
@@ -157,7 +165,7 @@ test_that("an arrow is hoverable, and its projections, shown at hover, never cat
 
 test_that("an individual's tooltip gives its coordinates on the two axes drawn", {
   pd  <- ggpca(fx_pca2(), axes = c(1, 3), get_data = TRUE)
-  txt <- pd$profiles_coord$interactive_text[1]
+  txt <- tip_text(pd$profiles_coord$interactive_text[1])
   expect_match(txt, "Coord axe 1: -?[0-9.]+\nCoord axe 3: -?[0-9.]+\n\n")
   mca <- suppressMessages(ggmca(fx_mca(), profiles = TRUE, get_data = TRUE))
   expect_match(mca$profiles_coord$interactive_text[1], "Coord axe 2:", fixed = TRUE)
@@ -165,7 +173,7 @@ test_that("an individual's tooltip gives its coordinates on the two axes drawn",
 
 test_that("a supplementary level's tooltip is stable", {
   vd <- pca_pd("en")$vars_data
-  expect_snapshot(cat(vd$interactive_text[vd$vars == "cyl"][1]))
+  expect_snapshot(cat(tip_text(vd$interactive_text[vd$vars == "cyl"][1])))
 })
 
 test_that("a missing value sits at its variable's weighted mean, silently, and is counted", {
@@ -193,7 +201,7 @@ test_that("a missing value sits at its variable's weighted mean, silently, and i
   expect_match(mpg, "missing: 3 (9.4%), placed at the mean", fixed = TRUE)
   expect_no_match(pd$vectors$data$interactive_text[pd$vectors$data$name == "disp"], "missing")
   wag <- pd$ind_data$interactive_text[grepl("<b>Mazda RX4 Wag</b>", pd$ind_data$interactive_text)]
-  expect_match(wag, "mpg: NA", fixed = TRUE)
+  expect_match(tip_text(wag), "mpg: NA", fixed = TRUE)
 
   # the data frame with its missing values is still the analysed one
   cl <- dplyr::mutate(d, cl = hierarchical_clust(res, ncp = 2, nb_clust = 3))$cl
@@ -226,4 +234,12 @@ test_that("interpret() of a PCA with supplementary individuals weighs the active
   tb <- interpret(res, axes = 1)
   d  <- fx_cars()[-(1:3), ]
   expect_equal(vctrs::field(tb$mean_Variables, "mean")[1], stats::weighted.mean(d$mpg, d$w))
+})
+
+test_that("an ordered supplementary variable of a PCA is joined in its order", {
+  local_null_device()
+  d <- dplyr::mutate(fx_cars(), gear = as.ordered(gear))
+  oc <- ggpca(fx_pca2(), d, sup_vars = c(cyl, gear), get_data = TRUE)$ordered_coord
+  expect_identical(unique(oc$vars), "gear")
+  expect_identical(oc$lv_rank, seq_len(nlevels(d$gear)))
 })

@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: ggfacto 0.3.2.9001\n"
-"POT-Creation-Date: 2026-09-19 15:50+0200\n"
+"POT-Creation-Date: 2026-12-05 18:35+0100\n"
 "PO-Revision-Date: 2026-09-04 18:32+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -11,48 +11,53 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: ca.R:164 interpret.R:854
+#: ca.R:243 interpret.R:898
 msgid "Rows"
 msgstr "Lignes"
 
-#: ca.R:164 interpret.R:854
+#: ca.R:243 interpret.R:898
 msgid "Columns"
 msgstr "Colonnes"
 
-#: ca.R:174
+#: ca.R:253
 msgid "Supplementary rows"
 msgstr "Lignes supplémentaires"
 
-#: ca.R:174
+#: ca.R:253
 msgid "Supplementary columns"
 msgstr "Colonnes supplémentaires"
 
-#: ca.R:287
+#: ca.R:370
 #, c-format
 msgid "%s:"
 msgstr "%s :"
 
-#: ca.R:289
+#: ca.R:372
 #, c-format
 msgid "%s (supplementary):"
 msgstr "%s (supplémentaire) :"
 
-#: clust.R:361
+#: clust.R:308 tooltips.R:388
+#, c-format
+msgid "Cluster %s"
+msgstr "Classe %s"
+
+#: clust.R:365
 msgid "Hierarchical clustering"
 msgstr "Classification ascendante hiérarchique"
 
-#: clust.R:362
+#: clust.R:366
 msgid "inertia gain"
 msgstr "gain de variance inter"
 
-#: clust.R:364
+#: clust.R:368
 #, c-format
 msgid ""
 "%d clusters: the between-cluster inertia is %s%% of the inertia of axis 1"
 msgstr ""
 "%d classes : la variance inter représente %s %% de la variance de l'axe 1"
 
-#: clust.R:367
+#: clust.R:371
 #, c-format
 msgid ""
 "%d clusters: the between-cluster inertia is %s%% of the inertia of axes 1 to "
@@ -61,80 +66,108 @@ msgstr ""
 "%d classes : la variance inter représente %s %% de la variance des axes 1 à "
 "%d"
 
-#: interpret.R:285
+#: clust.R:521
+msgid "% of population"
+msgstr "% de la population"
+
+#: interpret.R:170 interpret.R:584
+msgid "Positive side"
+msgstr "Pôle positif"
+
+#: interpret.R:171 interpret.R:585
+msgid "Negative side"
+msgstr "Pôle négatif"
+
+#: interpret.R:172
+msgid "eigenvalue"
+msgstr "valeur propre"
+
+#: interpret.R:173
+msgid "Benzecri's modified rate"
+msgstr "taux modifié de Benzécri"
+
+#: interpret.R:314
 #, c-format
 msgid "... of %s"
 msgstr "... sur %s"
 
-#: interpret.R:466
-msgid "Above mean ctr"
-msgstr "Contrib. > moyenne"
+#: interpret.R:328 interpret.R:329 interpret.R:353 interpret.R:356
+msgid "Benzecri"
+msgstr "Benzécri"
 
-#: interpret.R:467
+#: interpret.R:497
+msgid "Above mean ctr"
+msgstr "Contrib > moy"
+
+#: interpret.R:498
 msgid "All levels"
 msgstr "Toutes modalités"
 
-#: interpret.R:468
+#: interpret.R:499
 #, c-format
 msgid "Above %s%%"
 msgstr "Contrib. > %s %%"
 
-#: interpret.R:470
+#: interpret.R:501
 #, c-format
 msgid "%s: above mean ctr"
-msgstr "%s : contrib. > moyenne"
+msgstr "%s : contrib > moy"
 
-#: interpret.R:471
+#: interpret.R:502
 #, c-format
 msgid "%s: all levels"
 msgstr "%s : toutes modalités"
 
-#: interpret.R:472
+#: interpret.R:503
 #, c-format
 msgid "%s: above %s%%"
 msgstr "%s : contrib. > %s %%"
 
-#: interpret.R:594
+#: interpret.R:596
+msgid "Spread"
+msgstr "Écart"
+
+#: interpret.R:629
 msgid "contribution to the variance of the axis"
 msgstr "contribution à la variance de l'axe"
 
-#: interpret.R:595
+#: interpret.R:630
 msgid "a level"
 msgstr "une modalité"
 
-#: interpret.R:596
+#: interpret.R:631
 msgid "%1$s on the positive side, contributing"
 msgstr "%1$s du côté positif, contribuant"
 
-#: interpret.R:597
+#: interpret.R:632
 msgid "%1$s on the negative side, contributing"
 msgstr "%1$s du côté négatif, contribuant"
 
-#: interpret.R:598 interpret.R:599
+#: interpret.R:633 interpret.R:634
 msgid "the mean contribution"
 msgstr "la contribution moyenne"
 
-#: interpret.R:611
+#: interpret.R:646
 msgid "coordinate on the axis"
 msgstr "coordonnée sur l'axe"
 
-#: interpret.R:612
+#: interpret.R:647
 msgid "coordinate on the axis, i.e. its correlation with it"
 msgstr "coordonnée sur l'axe, c'est-à-dire sa corrélation avec lui"
 
-#: interpret.R:613
+#: interpret.R:648
 msgid "a variable"
 msgstr "une variable"
 
-#: interpret.R:614
+#: interpret.R:649
 msgid "%1$s above, by"
 msgstr "%1$s au-dessus, de"
 
-#: interpret.R:615
+#: interpret.R:650
 msgid "%1$s below, by"
 msgstr "%1$s en-dessous, de"
 
-#: interpret.R:622
+#: interpret.R:657
 msgid ""
 "sd/mean: coefficient of variation -- the standard deviation as a percentage "
 "of the mean, comparable between variables measured in different units"
@@ -142,23 +175,23 @@ msgstr ""
 "sd/mean : coefficient de variation -- l'écart-type en pourcentage de la "
 "moyenne, comparable entre variables mesurées dans des unités différentes"
 
-#: interpret.R:634
+#: interpret.R:669
 msgid "ctr: the level's contribution to the variance of the axis"
 msgstr "ctr : la contribution de la modalité à la variance de l'axe"
 
-#: interpret.R:635
+#: interpret.R:670
 msgid "contrib: the whole question's contribution to the axis"
 msgstr "contrib : la contribution de la question entière à l'axe"
 
-#: interpret.R:637
+#: interpret.R:672
 msgid "coord: coordinate on the axis"
 msgstr "coord : coordonnée sur l'axe"
 
-#: interpret.R:638 interpret.R:966
+#: interpret.R:673 interpret.R:1022
 msgid "cos2: quality of representation"
 msgstr "cos2 : qualité de représentation"
 
-#: interpret.R:639
+#: interpret.R:674
 msgid ""
 "spread: share of the group's contribution the gap between its two sides "
 "accounts for"
@@ -166,115 +199,126 @@ msgstr ""
 "spread : part de la contribution de la question qu'explique l'écart entre "
 "ses deux côtés"
 
-#: interpret.R:795 interpret.R:863
-#, c-format
-msgid "Axe %s: %s%% of variance"
-msgstr "Axe %s : %s %% de variance"
-
-#: interpret.R:796
-#, c-format
-msgid "Axe %s: %s%% of variance (mod. %s%%)"
-msgstr "Axe %s : %s %% de variance (mod. %s %%)"
-
-#: interpret.R:890
-msgid "Total"
-msgstr "Total"
-
-#: interpret.R:965
-msgid ""
-"contrib: its contribution to the variance of the axis; an axis sums to 100 %"
-msgstr "contrib : sa contribution à la variance de l'axe ; un axe fait 100 %"
-
-#: interpret.R:968
-msgid "NA: missing values, placed at the mean of their variable"
-msgstr "NA : valeurs manquantes, placées à la moyenne de leur variable"
-
-#: mca-data.R:442 pca.R:337
-msgid "Active variables:"
-msgstr "Variables actives :"
-
-#: mca-data.R:443
-#, c-format
-msgid "Distribution by %s:"
-msgstr "Répartition par %s :"
-
-#: mca-data.R:505 mca-data.R:511
-#, c-format
-msgid "Answer profile n°%s"
-msgstr "Profil de réponses n°%s"
-
-#: mca-data.R:510 pca.R:388
-#, c-format
-msgid "Cluster: %s"
-msgstr "Classe : %s"
-
-#: pca.R:194
-#, c-format
-msgid "Coord axe %s: %s (cor. %s%%)"
-msgstr "Coord axe %s : %s (cor. %s %%)"
-
-#: pca.R:203
-#, c-format
-msgid "mean (cv): %s"
-msgstr "moyenne (cv) : %s"
-
-#: pca.R:347 plot-model.R:60 tooltips.R:25
-msgid "Central point"
-msgstr "Point moyen"
-
-#: pca.R:347 tooltips.R:297
-#, c-format
-msgid "n: %s"
-msgstr "n : %s"
-
-#: pca.R:348 tooltips.R:299
-#, c-format
-msgid "weighted n: %s"
-msgstr "n pondéré : %s"
-
-#: pca.R:350
-msgid "mean (cv):"
-msgstr "moyenne (cv) :"
-
-#: pca.R:386
-#, c-format
-msgid "Individual n°%s"
-msgstr "Individu n°%s"
-
-#: pca.R:398
-#, c-format
-msgid "missing: %s (%s%%), placed at the mean"
-msgstr "valeurs manquantes : %s (%s %%), placées à la moyenne"
-
-#: plot-render.R:104 plot-render.R:105
-#, c-format
-msgid "Contrib axe %s: %s%%"
-msgstr "Contrib axe %s : %s %%"
-
-#: plot-render.R:176 plot-render.R:178
-#, c-format
-msgid "Coord axe %s: %s"
-msgstr "Coord axe %s : %s"
-
-#: render.R:85
-#, c-format
-msgid "Axe %s (%s%%): %s"
-msgstr "Axe %s (%s %%) : %s"
-
-#: render.R:87
+#: interpret.R:849 render.R:90
 #, c-format
 msgid "Axe %s (%s%%)"
 msgstr "Axe %s (%s %%)"
 
-#: tooltips.R:27
+#: interpret.R:945
+msgid "Total"
+msgstr "Total"
+
+#: interpret.R:1021
+msgid ""
+"contrib: its contribution to the variance of the axis; an axis sums to 100 %"
+msgstr "contrib : sa contribution à la variance de l'axe ; un axe fait 100 %"
+
+#: interpret.R:1024
+msgid "NA: missing values, placed at the mean of their variable"
+msgstr "NA : valeurs manquantes, placées à la moyenne de leur variable"
+
+#: mca-data.R:489 pca.R:348
+msgid "Active variables:"
+msgstr "Variables actives :"
+
+#: mca-data.R:490
+#, c-format
+msgid "Distribution by %s:"
+msgstr "Répartition par %s :"
+
+#: mca-data.R:553 mca-data.R:559
+#, c-format
+msgid "Answer profile n°%s"
+msgstr "Profil de réponses n°%s"
+
+#: pca.R:203
+msgid "Coordinates:"
+msgstr "Coordonnées :"
+
+#: pca.R:206
+msgid "mean"
+msgstr "moyenne"
+
+#: pca.R:207
+msgid "coeff variation"
+msgstr "coeff variation"
+
+#: pca.R:358 plot-model.R:74 tooltips.R:28
+msgid "Central point"
+msgstr "Point moyen"
+
+#: pca.R:358 tooltips.R:370
+#, c-format
+msgid "n: %s"
+msgstr "n : %s"
+
+#: pca.R:359 tooltips.R:372
+#, c-format
+msgid "weighted n: %s"
+msgstr "n pondéré : %s"
+
+#: pca.R:361
+msgid "mean (cv):"
+msgstr "moyenne (cv) :"
+
+#: pca.R:397
+#, c-format
+msgid "Individual n°%s"
+msgstr "Individu n°%s"
+
+#: pca.R:409
+#, c-format
+msgid "missing: %s (%s%%), placed at the mean"
+msgstr "valeurs manquantes : %s (%s %%), placées à la moyenne"
+
+#: plot-render.R:115 plot-render.R:116
+#, c-format
+msgid "Contrib axe %s: %s%%"
+msgstr "Contrib axe %s : %s %%"
+
+#: plot-render.R:187 plot-render.R:189
+#, c-format
+msgid "Coord axe %s: %s"
+msgstr "Coord axe %s : %s"
+
+#: render.R:88
+#, c-format
+msgid "Axe %s (%s%%): %s"
+msgstr "Axe %s (%s %%) : %s"
+
+#: tooltips.R:30
 #, c-format
 msgid "Frequency (n=%s): %s%%"
 msgstr "Fréquence (n=%s) : %s %%"
 
-#: tooltips.R:81
+#: tooltips.R:84
 #, c-format
-msgid "%s (mean): %s"
-msgstr "%s (moyenne) : %s"
+msgid "%s (mean)"
+msgstr "%s (moyenne)"
+
+#: tooltips.R:390
+#, c-format
+msgid "Cluster: %s"
+msgstr "Classe : %s"
+
+#, c-format
+#~ msgid "Coord axe %s: %s (cor. %s%%)"
+#~ msgstr "Coord axe %s : %s (cor. %s %%)"
+
+#, c-format
+#~ msgid "mean (cv): %s"
+#~ msgstr "moyenne (cv) : %s"
+
+#~ msgid "Levels"
+#~ msgstr "Modalités"
+
+#, c-format
+#~ msgid "Axe %s: %s%% of variance"
+#~ msgstr "Axe %s : %s %% de variance"
+
+#, c-format
+#~ msgid "Axe %s: %s%% of variance (mod. %s%%)"
+#~ msgstr "Axe %s : %s %% de variance (mod. %s %%)"
 
 #~ msgid ""
 #~ "Variables rescaled onto the cloud of individuals: read their directions, "

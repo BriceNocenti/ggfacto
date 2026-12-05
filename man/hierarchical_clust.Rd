@@ -49,8 +49,8 @@ as in \code{forcats::fct_recode()}. Clusters are numbered along the first axis, 
 belong to one cut of one tree: write them after looking at that cut.}
 }
 \value{
-A factor with the clusters, `"1"`, `"2"`, etc. or their `names`, numbered along the first
-axis and returned invisibly: a bare call only draws the tree. Inside \code{dplyr::mutate()}, it
+A factor with the clusters, `"Cluster 1"`, `"Cluster 2"`, etc. (in the session's
+language) or their `names`, numbered along the first axis and returned invisibly: a bare call only draws the tree. Inside \code{dplyr::mutate()}, it
 has one value per row of that data frame, and `NA` on the rows the analysis did not use (when it
 was made on a subset of the population). Outside \code{mutate()}, it has one value per row of the
 data frame the analysis started from. For a correspondence analysis, each row of the data frame

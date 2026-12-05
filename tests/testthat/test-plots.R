@@ -280,12 +280,13 @@ test_that("the ggfacto_widget tag sits where neither dispatch nor htmlwidgets is
 })
 
 test_that("a tooltip keeps its lines in ggiraph, and its width near the right edge", {
-  # ggiraph leaves "\n" alone in a text that both starts and ends with a tag, taking it for html
-  expect_identical(ggiraph_text(c("<b>a</b>\nb", "<b>a</b>\n<b>b</b>")),
-                   c("<b>a</b>\nb", paste0("<b>a</b>\n<b>b</b>", unbrk)))
+  # ggiraph leaves "\n" alone in a text that both starts and ends with a tag, taking it for html:
+  # the breaks are made before, every one
+  expect_identical(ggiraph_text(c("<b>a</b>\nb", "<b>a</b>\n<table></table>")),
+                   c("<b>a</b><br/>b", "<b>a</b><br/><table></table>"))
   local_null_device()
   pts <- suppressMessages(ggpca(fx_pca2(), get_data = TRUE))$profiles_coord$interactive_text
-  expect_false(any(grepl(">$", pts)))
+  expect_false(any(grepl("\n", pts, fixed = TRUE)))
   css <- quietly(ggi(quietly(ggmca(fx_mca()))))$x$settings$tooltip$css
   expect_match(css, "white-space:nowrap", fixed = TRUE)
 })
@@ -297,6 +298,9 @@ test_that("a tooltip's bold text keeps its colour against the host page's rule o
   svgid <- regmatches(html, regexpr("(?<=<svg )[^>]*?id='\\K[^']+", html, perl = TRUE))
   expect_match(html, paste0(".tooltip_", svgid, " b"), fixed = TRUE)
   expect_match(html, "color:inherit !important", fixed = TRUE)
+  # an open line catches the pointer on its stroke, not over the area its points enclose
+  expect_match(html, paste0("#", svgid, " polyline[data-id] { pointer-events:visibleStroke; }"),
+               fixed = TRUE)
 })
 
 test_that("ggi passes a graph that is already interactive through unchanged", {
@@ -330,6 +334,45 @@ test_that("ggsave2 writes a non-empty file", {
   f <- file.path(dir, "mca.png")
   expect_true(file.exists(f))
   expect_gt(file.info(f)$size, 1000)
+})
+
+test_that("plot_path keeps a directory with dots, and a name's own extension wins over xt", {
+  # `C:/Users/jean.dupont`, or `dir = "."`: the path was cut at its first dot
+  dir <- file.path(withr::local_tempdir(), "jean.dupont")
+  p <- function(...) quietly(plot_path(dir = dir, ...))
+  expect_identical(p(name = "plan"), file.path(dir, "plan.png"))
+  expect_identical(p(name = "plan.svg"), file.path(dir, "plan.svg"))
+  expect_identical(p(name = "plan", extension = "pdf"), file.path(dir, "plan.pdf"))
+  file.create(file.path(dir, "plan.svg"))
+  # a taken name is numbered, its extension kept
+  expect_identical(p(name = "plan.svg"), file.path(dir, "plan1.svg"))
+  expect_identical(p(name = "plan.svg", replace = TRUE), file.path(dir, "plan.svg"))
+  withr::with_dir(dir, expect_identical(quietly(plot_path(dir = ".", name = "x")), "./x.png"))
+})
+
+test_that("ggsave2 saves in the format its name says, in a directory with dots", {
+  local_null_device()
+  dir <- file.path(withr::local_tempdir(), "a.b")
+  quietly(ggsave2(quietly(ggmca(fx_mca(), profiles = FALSE)), dir = dir, name = "plan.pdf",
+                  open = FALSE))
+  expect_identical(list.files(dir), "plan.pdf")
+})
+
+test_that("a widget lights what is hovered in one gold, the exercises' targets'", {
+  local_null_device()
+  w <- quietly(ggi(quietly(ggmca(fx_mca(), profiles = FALSE))))
+  css <- w$x$settings$hover$css
+  expect_match(css, hover_gold(), fixed = TRUE)
+  expect_false(grepl("d2b200|ffe348|8b7500|orange", css))
+  # a text: a deeper gold, bold, a white halo; never a pulse. A mark pulses.
+  expect_match(css, paste0("text.hover_data_SVGID_ { fill:#ce9c03;stroke:#ffffff;stroke-width:3px;",
+                           "stroke-opacity:0.95;stroke-linejoin:round;paint-order:stroke;",
+                           "font-weight:bold; }"), fixed = TRUE)
+  expect_match(css, "circle.hover_data_SVGID_ { fill:#e6ae02;stroke:#e6ae02;animation:ggpulse", fixed = TRUE)
+  # a cluster's box thickens its border, a css of its own
+  d <- dplyr::mutate(fx_tea(), cl = hierarchical_clust(fx_mca(), ncp = 2, nb_clust = 3, tree = FALSE))
+  html <- quietly(ggi(quietly(ggmca(fx_mca(), d, clust = cl, profiles = FALSE))))$x$html
+  expect_match(html, "polygon.hover_data_[^{]*\\{ stroke:#e6ae02;animation:ggpulse[^}]*stroke-width:2.5px;")
 })
 
 test_that("ggi and ggsave2 tolerate a plain ggplot, which carries no hints at all", {
@@ -429,3 +472,18 @@ test_that("proj refuses a name the graph does not print, and builds in every lev
   expect_s3_class(quietly(ggfacto(fx_ca(), proj = TRUE, interactive = TRUE)), "girafe")
 })
 
+
+test_that("a hovered text is underlined, the underline pulsing with the marks", {
+  local_null_device()
+  w <- quietly(ggi(quietly(ggmca(fx_mca(), fx_tea(), sup_vars = SPC, profiles = FALSE))))
+  html  <- w$x$html
+  svgid <- regmatches(html, regexpr("(?<=<svg )[^>]*?id='\\K[^']+", html, perl = TRUE))
+  expect_match(html, "@keyframes ggpulse", fixed = TRUE)
+  # one rule per hover id of a text, which shows its underline while that id is hovered
+  expect_match(html, paste0("#", svgid, ":has([data-id='1'].hover_data_", svgid,
+                            ") [data-under='1'] { visibility:visible; animation:ggpulse"),
+               fixed = TRUE)
+  expect_match(html, "prefers-reduced-motion: reduce", fixed = TRUE)
+  # the browser draws the underlines: a hook run once the widget is laid out
+  expect_true(any(grepl("gg-under", vapply(w$jsHooks$render, `[[`, "", "code"), fixed = TRUE)))
+})

@@ -41,7 +41,7 @@ ggmca(
   colornames_recode,
   scale_color_light = material_colors_light(),
   scale_color_dark = material_colors_dark(),
-  text_size = 3.5,
+  text_size = 3,
   size_scale_max = NULL,
   dist_labels = c("auto", 0.04),
   right_margin = 0,
@@ -49,6 +49,7 @@ ggmca(
   get_data = FALSE,
   proj = NULL,
   lang = NULL,
+  ordered_path = c("sup", "all", "none"),
   dat,
   cah,
   cah_color_groups
@@ -97,13 +98,14 @@ ggmca_plot(
   colornames_recode,
   scale_color_light = material_colors_light(),
   scale_color_dark = material_colors_dark(),
-  text_size = 3.5,
+  text_size = 3,
   size_scale_max = NULL,
   dist_labels = c("auto", 0.04),
   right_margin = 0,
   use_theme = TRUE,
   get_data = FALSE,
   proj = NULL,
+  ordered_path = c("sup", "all", "none"),
   data
 )
 }
@@ -139,9 +141,8 @@ added at the bottom of the tooltips.}
 \item{axes_names}{Names of all the axes (not just the two selected ones),
 as a character vector.}
 
-\item{axes_reverse}{Possibility to reserve the coordinates of the axes by providing
-a numeric vector : `1` to invert left and right ; `2` to invert up and down ;
-`1:2` to invert both.}
+\item{axes_reverse}{`1` to invert left and right, `2` to invert up and down, `1:2` for both.
+By default, the axes turned by \code{\link{reverse_axes}} on the analysis; `FALSE` for none.}
 
 \item{type}{Determines the way \code{sup_vars} are printed.
   \itemize{
@@ -260,6 +261,13 @@ for all of them. By default, none.}
 
 \item{lang}{\code{NULL} (the session's language), \code{"en"} or \code{"fr"}: the language of
 the tooltips and of the axis titles.}
+
+\item{ordered_path}{Joins the levels of each \code{ordered} factor in their order, with a thin
+dotted line in the variable's colour, to see whether it keeps its order along an axis:
+\code{"sup"} (the default) for the supplementary variables, \code{"all"} for the active ones too,
+\code{"none"} for none. A variable is joined when it is an ordered factor: make it one with
+\code{dplyr::mutate(data, dplyr::across(c(AGE, DIPLOMA), as.ordered))}, or remove the class with
+\code{factor(x, ordered = FALSE)}.}
 
 \item{dat}{Deprecated former name of `data`. Still accepted, with a warning;
 use `data` instead.}
