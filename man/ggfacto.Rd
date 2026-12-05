@@ -18,7 +18,7 @@ ggfacto(
   title,
   xlim,
   ylim,
-  text_size = 3,
+  text_size = 3.5,
   size_scale_max = NULL,
   lang = NULL,
   ordered_path = c("sup", "all", "none"),
@@ -66,7 +66,8 @@ each level of the first supplementary variable: \code{0.5} holds half of them.}
 
 \item{xlim, ylim}{Horizontal and vertical limits, as numeric vectors of length 2.}
 
-\item{text_size}{Size of text.}
+\item{text_size}{Size of text, in mm on the page the graph is drawn on: an image keeps it at
+its own width, an interactive graph is laid out on a 21 cm page (see \code{\link{ggi}}).}
 
 \item{size_scale_max}{The size of the largest point. By default, computed from the spread of the
 weights of the points drawn.}

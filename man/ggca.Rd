@@ -22,7 +22,7 @@ ggca(
   cleannames = TRUE,
   filter,
   title,
-  text_size = 3,
+  text_size = 3.5,
   dist_labels = c("auto", 0.12),
   right_margin = 0,
   size_scale_max = NULL,

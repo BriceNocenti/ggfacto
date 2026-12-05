@@ -368,7 +368,7 @@ test_that("a widget lights what is hovered in one gold, the exercises' targets'"
   expect_match(css, paste0("text.hover_data_SVGID_ { fill:#ce9c03;stroke:#ffffff;stroke-width:3px;",
                            "stroke-opacity:0.95;stroke-linejoin:round;paint-order:stroke;",
                            "font-weight:bold; }"), fixed = TRUE)
-  expect_match(css, "circle.hover_data_SVGID_ { fill:#e6ae02;stroke:#e6ae02;animation:ggpulse", fixed = TRUE)
+  expect_match(css, "circle.hover_data_SVGID_ { fill:#e6ae02;stroke:#e6ae02;stroke-width:1px;animation:ggpulse", fixed = TRUE)
   # a cluster's box thickens its border, a css of its own
   d <- dplyr::mutate(fx_tea(), cl = hierarchical_clust(fx_mca(), ncp = 2, nb_clust = 3, tree = FALSE))
   html <- quietly(ggi(quietly(ggmca(fx_mca(), d, clust = cl, profiles = FALSE))))$x$html
@@ -486,4 +486,104 @@ test_that("a hovered text is underlined, the underline pulsing with the marks", 
   expect_match(html, "prefers-reduced-motion: reduce", fixed = TRUE)
   # the browser draws the underlines: a hook run once the widget is laid out
   expect_true(any(grepl("gg-under", vapply(w$jsHooks$render, `[[`, "", "code"), fixed = TRUE)))
+})
+
+# --- the widget: its page, its roles, its buttons ------------------------------------------------
+
+test_that("a widget is laid out on ggsave2()'s 21 cm page, whatever the device", {
+  # The text's size on screen is its mm x container / page: dev.size() made it depend on the Plots
+  # pane, and 1.4 times larger in a 7 in knitr widget than in the course's 10 in images.
+  grDevices::pdf(NULL, width = 4, height = 4)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  p <- quietly(ggmca(fx_mca(), profiles = FALSE))
+  html <- quietly(ggi(p))$x$html
+  expect_match(html, "viewBox='0 0 595.28 ", fixed = TRUE)
+  expect_match(quietly(ggi(p, width = 10))$x$html, "viewBox='0 0 283.46 ", fixed = TRUE)
+  expect_identical(formals(ggmca)$text_size, 3.5)
+})
+
+test_that("a clustered point keeps its zero contour in the widget, as in the image", {
+  # ggiraph writes no stroke-width for a stroke of 0, and SVG's default is 1: the points of a
+  # cluster took a contour that made them larger and more saturated than in the image.
+  local_null_device()
+  d <- dplyr::mutate(fx_tea(), cl = hierarchical_clust(fx_mca(), ncp = 2, nb_clust = 3, tree = FALSE))
+  html <- quietly(ggi(quietly(ggmca(fx_mca(), d, clust = cl))))$x$html
+  pts <- regmatches(html, gregexpr("<circle [^>]*data-ggrole='profiles'[^>]*>", html))[[1]]
+  expect_true(length(pts) > 0)
+  expect_true(all(grepl("stroke-width='0'", pts, fixed = TRUE)))
+  # a width that is written is left alone
+  expect_identical(zero_strokes("<line x1='0' stroke='#000' stroke-width='1'/>"),
+                   "<line x1='0' stroke='#000' stroke-width='1'/>")
+})
+
+test_that("the points of a cloud without clusters share one hover id, lighting it whole", {
+  pd <- md(fx_mca(), fx_tea())
+  expect_identical(unique(pd$ind_data$id), 10000L)
+  # clustered points keep their cluster's, from 10001
+  expect_true(all(fx_pd_clust()$ind_data$id > 10000L))
+})
+
+test_that("every element of a widget says its role, and the hover ids stay bare", {
+  local_null_device()
+  d <- dplyr::mutate(fx_tea(), cl = hierarchical_clust(fx_mca(), ncp = 2, nb_clust = 3, tree = FALSE))
+  html <- quietly(ggi(quietly(ggmca(fx_mca(), d, sup_vars = SPC, clust = cl))))$x$html
+  expect_false(grepl("ggr-", html, fixed = TRUE))
+  for (r in c("profiles", "active", "sup", "clust")) {
+    expect_match(html, paste0("data-ggrole='", r, "'"), fixed = TRUE)
+  }
+  # a cluster's points and its label share its id, and each keeps its own role
+  id <- regmatches(html, regexpr("(?<=data-id=')100[0-9]{2}(?=' data-ggrole='clust')", html,
+                                 perl = TRUE))
+  expect_match(html, paste0("<circle [^>]*data-id='", id, "' data-ggrole='profiles'"))
+  # a layer's own hover css (an ordered variable's line) is keyed on the bare id
+  expect_false(grepl("data-id = \"ggr", html))
+  # one rule per role hides it while the svg carries its class
+  svgid <- regmatches(html, regexpr("(?<=<svg )[^>]*?id='\\K[^']+", html, perl = TRUE))
+  expect_match(html, paste0("#", svgid, ".ggoff-sup [data-ggrole='sup'] { display:none !important; }"),
+               fixed = TRUE)
+})
+
+test_that("a CA's levels coloured by a cluster hide with the active variables, its label apart", {
+  local_null_device()
+  ac <- fx_ca_multi()
+  cl <- hierarchical_clust(ac, ncp = 2, nb_clust = 3, tree = FALSE)
+  html <- quietly(ggi(quietly(ggca(ac, clust = cl))))$x$html
+  ids <- unique(regmatches(html, gregexpr("(?<=data-id=')100[0-9]{2}(?=' data-ggrole='clust')",
+                                          html, perl = TRUE))[[1]])
+  expect_length(ids, 3L)
+  expect_true(all(vapply(ids, function(i) grepl(paste0("data-id='", i, "' data-ggrole='active'"),
+                                                html, fixed = TRUE), logical(1))))
+})
+
+test_that("a widget carries the buttons that hide a role, in the graph's language", {
+  local_null_device()
+  p <- quietly(ggmca(fx_mca(), fx_tea(), sup_vars = SPC))
+  code <- function(w) vapply(w$jsHooks$render, `[[`, "", "code")
+  w <- quietly(ggi(p))
+  expect_true(any(grepl("gg-toggles", code(w), fixed = TRUE)))
+  hook <- w$jsHooks$render[[which(grepl("gg-toggles", code(w), fixed = TRUE))]]
+  expect_identical(hook$data$sup, "Supplementary variables")
+  # the stylesheet rides a single-quoted JavaScript string: a quote would end it
+  expect_false(grepl("['\"]", toggles_css()))
+  expect_match(hook$code, "gg-tog-or", fixed = TRUE)
+  # the switch of the tooltips: hover or click, hiding ggiraph's tooltip by its class alone
+  expect_match(hook$data$tip_hover, "^Tooltips on hover")
+  expect_match(hook$code, "ev.stopPropagation()", fixed = TRUE)
+  expect_match(hook$code, "ggtip-click-", fixed = TRUE)
+  # tooltips on click by default; `tooltips` or the option for the hover; without buttons, the
+  # script still carries the mode
+  expect_identical(hook$data$tip_mode, "click")
+  expect_identical(hook$data$bar, TRUE)
+  hook_of <- function(w) w$jsHooks$render[[which(grepl("gg-toggles", code(w), fixed = TRUE))]]
+  expect_identical(hook_of(quietly(ggi(p, tooltips = "hover")))$data$tip_mode, "hover")
+  withr::with_options(list(ggfacto.tooltips = "hover"),
+                      expect_identical(hook_of(quietly(ggi(p)))$data$tip_mode, "hover"))
+  expect_error(ggi(p, tooltips = "never"))
+  expect_identical(hook_of(quietly(ggi(p, toggles = FALSE)))$data$bar, FALSE)
+  plain <- ggplot2::ggplot(mtcars, ggplot2::aes(mpg, hp)) + ggplot2::geom_point()
+  expect_false(any(grepl("gg-toggles", code(quietly(ggi(plain))), fixed = TRUE)))
+  skip_if_no_gettext()
+  fr <- quietly(ggmca(fx_mca(), fx_tea(), sup_vars = SPC, lang = "fr"))
+  expect_identical(attr(fr, "ggfacto_toggles")[["sup"]], "Variables suppl\u00e9mentaires")
+  expect_match(attr(fr, "ggfacto_toggles")[["tip_click"]], "^Bulles au clic")
 })

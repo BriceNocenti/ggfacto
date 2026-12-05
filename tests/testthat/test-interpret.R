@@ -123,11 +123,37 @@ test_that("options(tabxplor.print) decides the medium, for a summary as for a cr
   expect_true(any(grepl("A tabxplor tab", txt)))
   expect_true(any(grepl("eigenvalue", txt)))        # the subordinate table renders under it
 
-  # markdown is an explicit pipe, not an option: `tabxplor.print` has no "md".
+  # a direct tab_md() is tabxplor's alone: it shows the column NAMES, which ggfacto cannot reach
   md <- tabxplor::tab_md(mca_interpret(fx_mca(), axes = 1), css = FALSE, print = FALSE)
   expect_true(any(grepl("^\\|", strsplit(md, "\n")[[1]])))
   expect_true(grepl("Positive_levels", md))
   expect_false(grepl("<style>", md, fixed = TRUE))
+})
+
+# The md medium is rendered as the html one is, with the summary's own `var_names`: no col_var span,
+# which over a lone contribution column repeated its side, shortened by tabxplor in French.
+md_print <- function(x) gsub("[\u00a0\u202f]", " ", paste(utils::capture.output(
+  withr::with_options(list(tabxplor.print = "md", tabxplor.tab_kable_css = FALSE), print(x))),
+  collapse = "\n"))
+
+test_that("options(tabxplor.print = 'md') prints a summary's columns in words, with no col_var span", {
+  md <- md_print(mca_interpret(fx_mca(), axes = 1, lang = "en"))
+  expect_match(md, "Positive side", fixed = TRUE)
+  expect_match(md, "Negative side", fixed = TRUE)
+  expect_false(grepl("Positive_levels", md, fixed = TRUE))
+  expect_false(grepl("*Question*", md, fixed = TRUE))
+  expect_match(md, "\\|\\s*eigenvalue\\s*\\|")
+  out <- withr::with_options(list(tabxplor.print = "md", tabxplor.tab_kable_css = FALSE),
+                             knitr::knit_print(mca_interpret(fx_mca(), axes = 1, lang = "en")))
+  expect_match(as.character(out), "Positive side", fixed = TRUE)
+})
+
+test_that("in French, the md print says both sides in full", {
+  skip_if_no_gettext()
+  md <- md_print(mca_interpret(fx_mca(), axes = 1, lang = "fr"))
+  expect_match(md, "P\u00f4le n\u00e9gatif", fixed = TRUE)
+  expect_false(grepl("* n\u00e9gatif*", md, fixed = TRUE))
+  expect_match(md, "valeur propre", fixed = TRUE)
 })
 
 test_that("the colour legend is tabxplor's, saying ggfacto's nouns", {

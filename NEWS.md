@@ -1,10 +1,13 @@
-# ggfacto (development version)
+# ggfacto 0.5.1
 
-* `ggfacto()`: the categories of an ordered factor are joined by a dotted line, in their order (`ordered_path`, supplementary variables by default). Text is smaller by default (`text_size = 3`), and a hovered element turns gold.
+* `ggfacto()`: the categories of an ordered factor are joined by a dotted line, in their order (`ordered_path`, supplementary variables by default), and a hovered element turns gold.
+* `ggi()` lays an interactive graph out on the 21 cm page of `ggsave2()`, whatever the plot device: text has the same size in an image and in an interactive graph. Buttons hide and show again the active and supplementary variables, the points of the cloud or the clusters, with their tooltips, and a button switches the tooltips between click and hover (`toggles`). Tooltips show on click by default: `ggi(tooltips = "hover")` or `options(ggfacto.tooltips = "hover")` brings back the hover. Clustered points have no contour, as in an image.
+* The points of the cloud are lighter (`alpha_profiles = 0.5`, a grey `#c3c3c3`); without clusters, hovering one lights them all.
 * Tooltips lay out their crosstabs as tables: numbers aligned, each variable of several categories ruled apart, a smaller font.
 * `reverse_axes()` turns axes around on the analysis: graphs, `interpret()` (new `axes_reverse`) and `axis_coord()` follow.
 * `interpret()`: short axis headings, `Axe 1 (23.4%)`; columns and the eigenvalue table printed in the session's language; a correspondence analysis lists each category under its own variable, and its summary rows name the margin. `eigenvalues()` carries no tooltips.
-* `hierarchical_clust()` names unnamed clusters `"Cluster 1"`, `"Cluster 2"`, ... (`"Classe 1"` in French). `clust_tab()` translates its population row.
+* `hierarchical_clust()` names unnamed clusters `"Cluster 1"`, `"Cluster 2"`, ... (`"Classe 1"` in French). `clust_tab()` translates its population row, and its columns are those of `tab()`: `row_var`, `levels`, the clusters under the name of their variable, `Total` (formerly `variables`, `lvs`, `Ensemble`).
+* Under `options(tabxplor.print = "md")`, an interpretation table prints as in html: its columns in words, no variable header over them.
 * `ggsave2()` keeps a directory whose path holds a dot, takes the extension written in `name`, and opens the file in the system's viewer.
 
 # ggfacto 0.5.0

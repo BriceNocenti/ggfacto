@@ -9,7 +9,7 @@ ggpca_cor_circle(
   axes = c(1, 2),
   proj = FALSE,
   interactive = FALSE,
-  text_size = 3,
+  text_size = 3.5,
   lang = NULL,
   axes_names = NULL,
   axes_reverse = NULL,

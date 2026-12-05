@@ -166,7 +166,7 @@ PCA2 <- principal_component_analysis
 #' ggpca_cor_circle(res.pca)
 #' ggpca_cor_circle(res.pca) |> ggi()  # interactive
 ggpca_cor_circle <- function(res.pca, axes = c(1, 2), proj = FALSE, interactive = FALSE,
-                             text_size = 3, lang = NULL, axes_names = NULL, axes_reverse = NULL,
+                             text_size = 3.5, lang = NULL, axes_names = NULL, axes_reverse = NULL,
                              title, xlim, ylim) {
   if (!inherits(res.pca, "PCA")) stop(
     "ggpca_cor_circle() draws a principal component analysis, made with ",
@@ -274,13 +274,13 @@ ggpca <- function(res.pca, data, sup_vars, axes = c(1, 2), axes_names = NULL,
                   color_groups = "^.{0}", clust_color_groups = "^.+$",
                   keep_levels, discard_levels, cleannames = TRUE,
                   profiles = TRUE, clust, max_profiles = 2000,
-                  alpha_profiles = 0.7, color_profiles = TRUE, base_profiles_color = "#bbbbbb",
+                  alpha_profiles = 0.5, color_profiles = TRUE, base_profiles_color = "#c3c3c3",
                   text_repel = TRUE, title, sup_in_italic = TRUE, ellipses = NULL,
                   xlim, ylim, out_lims_move = FALSE,
                   shift_colors = 0, colornames_recode,
                   scale_color_light = material_colors_light(),
                   scale_color_dark  = material_colors_dark(),
-                  text_size = 3, size_scale_max = NULL, dist_labels = c("auto", 0.04),
+                  text_size = 3.5, size_scale_max = NULL, dist_labels = c("auto", 0.04),
                   right_margin = 0, use_theme = TRUE, get_data = FALSE, lang = NULL,
                   variables = TRUE, ordered_path = c("sup", "all", "none")) {
   plot_data <- pca_plot_data(

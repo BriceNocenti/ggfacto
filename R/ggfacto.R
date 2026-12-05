@@ -61,7 +61,8 @@
 #' each level of the first supplementary variable: \code{0.5} holds half of them.
 #' @param title The title of the graph.
 #' @param xlim,ylim Horizontal and vertical limits, as numeric vectors of length 2.
-#' @param text_size Size of text.
+#' @param text_size Size of text, in mm on the page the graph is drawn on: an image keeps it at
+#' its own width, an interactive graph is laid out on a 21 cm page (see \code{\link{ggi}}).
 #' @param size_scale_max The size of the largest point. By default, computed from the spread of the
 #' weights of the points drawn.
 #' @param lang \code{NULL} (the session's language), \code{"en"} or \code{"fr"}: the language of
@@ -117,7 +118,7 @@
 #' }
 ggfacto <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse = NULL, type,
                     profiles = TRUE, active_tables, ellipses = NULL, title, xlim, ylim,
-                    text_size = 3, size_scale_max = NULL, lang = NULL,
+                    text_size = 3.5, size_scale_max = NULL, lang = NULL,
                     ordered_path = c("sup", "all", "none"), interactive = FALSE, ...) {
   UseMethod("ggfacto")
 }
@@ -126,7 +127,7 @@ ggfacto <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse = N
 #' @noRd
 ggfacto.MCA <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse = NULL,
                         type = "text", profiles = TRUE, active_tables = c("active", "sup"),
-                        ellipses = NULL, title, xlim, ylim, text_size = 3,
+                        ellipses = NULL, title, xlim, ylim, text_size = 3.5,
                         size_scale_max = NULL, lang = NULL,
                         ordered_path = c("sup", "all", "none"), interactive = FALSE, ...) {
   graph_out(ggmca(res, data, sup_vars = {{ sup_vars }}, clust = {{ clust }},
@@ -146,7 +147,7 @@ ggfacto.speMCA <- ggfacto.MCA
 #' @noRd
 ggfacto.CA <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse = NULL,
                        type = "points", profiles, active_tables, ellipses = NULL,
-                       title, xlim, ylim, text_size = 3, size_scale_max = NULL, lang = NULL,
+                       title, xlim, ylim, text_size = 3.5, size_scale_max = NULL, lang = NULL,
                        ordered_path = c("sup", "all", "none"), interactive = FALSE, ...) {
   refuse <- function(given, why) if (given) stop(why, call. = FALSE)
   refuse(!missing(data), str_c(
@@ -170,7 +171,7 @@ ggfacto.CA <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse 
 #' @noRd
 ggfacto.PCA <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse = NULL,
                         type = "text", profiles = TRUE, active_tables, ellipses = NULL,
-                        title, xlim, ylim, text_size = 3, size_scale_max = NULL, lang = NULL,
+                        title, xlim, ylim, text_size = 3.5, size_scale_max = NULL, lang = NULL,
                         ordered_path = c("sup", "all", "none"), interactive = FALSE, ...) {
   if (!missing(active_tables)) stop(
     "`active_tables` is for a multiple correspondence analysis: a supplementary level of a ",
@@ -196,7 +197,7 @@ ggfacto.PCA <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse
 #' @noRd
 ggfacto.default <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse = NULL,
                             type, profiles, active_tables, ellipses = NULL, title, xlim, ylim,
-                            text_size = 3, size_scale_max = NULL, lang = NULL,
+                            text_size = 3.5, size_scale_max = NULL, lang = NULL,
                             ordered_path = c("sup", "all", "none"), interactive = FALSE, ...) {
   stop("ggfacto() draws a multiple correspondence, correspondence or principal component ",
        "analysis, made with multiple_correspondence_analysis(), correspondence_analysis() or ",

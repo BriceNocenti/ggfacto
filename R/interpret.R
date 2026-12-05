@@ -59,11 +59,14 @@
 #' only how it is \emph{shown}:
 #'
 #' \code{options(tabxplor.print = "html")} draws it with \code{\link[tabxplor]{tab_html}}: the
-#' Viewer pane in RStudio/Positron, a real html table when knitted. The default, \code{"console"},
-#' prints the plain \code{tabxplor} grid. It is the same option that governs an ordinary crosstab
-#' --- one to set, once, at the top of a script --- and it is read at print time, so it can be set
-#' after the table is built. For a text file or a language model, pipe the table into
-#' \code{\link[tabxplor]{tab_md}} explicitly. An html summary of \emph{axes} carries no hover
+#' Viewer pane in RStudio/Positron, a real html table when knitted. \code{"md"} writes it in
+#' markdown with \code{\link[tabxplor]{tab_md}}, for a text file or a language model. The default,
+#' \code{"console"}, prints the plain \code{tabxplor} grid. It is the same option that governs an
+#' ordinary crosstab --- one to set, once, at the top of a script --- and it is read at print time,
+#' so it can be set after the table is built. Printed, a summary shows its columns in words
+#' (\emph{Positive side}, \emph{eigenvalue}); a direct call to \code{tab_md()}, \code{tab_html()}
+#' or \code{tab_xl()} shows their names (\code{Positive_levels}, \code{eigenvalue}), which are the
+#' same in every language. An html summary of \emph{axes} carries no hover
 #' tooltip --- every figure one would reveal already has a column of its own --- while
 #' \code{\link{clust_tab}}, being a crosstab of percentages, keeps them: the count behind each one
 #' is worth hovering for.
@@ -106,8 +109,7 @@
 #' The \strong{colour legend is tabxplor's, saying ggfacto's nouns} --- a factorial axis has no
 #' chi-squared, so \code{\link[tabxplor]{set_legend_words}} re-states what the ladder grades and
 #' nothing else. It is therefore built at render, in the language and the palette of the call that
-#' prints it, with its coloured swatches, in all five media. \strong{Nothing to suppress}: a call
-#' written by hand is just \code{interpret(res.mca) |> tab_md(css = FALSE, print = FALSE)}.
+#' prints it, with its coloured swatches, in all five media: there is nothing to suppress.
 #' Under it, one plain line names each statistic the colours do \emph{not} grade.
 #'
 #' @section After a dplyr verb:
@@ -187,15 +189,23 @@ gda_medium <- function() {
          html = , kable = "html", md = "md", "console")
 }
 
-# The ONE html render, so print and knit_print cannot drift on the options only ggfacto knows.
+# The ONE render of the two media with options only ggfacto knows, so print and knit_print cannot
+# drift on them. It returns tabxplor's rendered object, which knows how to print and to knit itself.
 # Nothing to suppress in the footer -- the colour legend is tabxplor's, saying ggfacto's words.
+# DESIGN: `var_names` rides BOTH media: an axes summary shows its row variable (the axis) and no
+#   col_var span, which over a lone contribution column would repeat its side's name -- and in md,
+#   where it cannot wrap, tabxplor shortens "Pole negatif" after "Pole positif" by their prefix.
 # DESIGN: an AXIS SUMMARY carries no tooltip -- every figure it hides already has a column of its
 #   own, so the hover would repeat the row. A CLUSTER description is an ordinary crosstab of
 #   percentages, and the count behind each one is worth hovering for: clust_tab() asks for them.
 #' @keywords internal
 #' @noRd
-gda_render <- function(x, ...) {
+gda_render <- function(x, medium = "html", ...) {
   o <- attr(x, "ggfacto_render")                  # NULL on a plain table: `$` then gives NULL
+  if (identical(medium, "md")) {
+    args <- utils::modifyList(list(var_names = o$var_names, print = FALSE), rlang::list2(...))
+    return(do.call(tabxplor::tab_md, c(list(gda_plain(x)), args)))
+  }
   args <- utils::modifyList(list(var_names = o$var_names, tooltips = isTRUE(o$tooltips)),
                             rlang::list2(...))
   do.call(tabxplor::tab_html, c(list(gda_plain(x)), args))
@@ -203,20 +213,20 @@ gda_render <- function(x, ...) {
 
 #' @method print ggfacto_summary
 #' @param x A table returned by one of the functions of [ggfacto_summary].
-#' @param ... Passed to \code{\link[tabxplor]{tab_html}}, or to the console print method.
-#' @return \code{x} invisibly (or the rendered object, for html).
+#' @param ... Passed to \code{\link[tabxplor]{tab_html}} or \code{\link[tabxplor]{tab_md}}, or to
+#' the console print method.
+#' @return \code{x} invisibly (or the rendered object, for html and markdown).
 #' @rdname ggfacto_summary
 #' @export
 print.ggfacto_summary <- function(x, ...) {
   medium <- gda_medium()
-  if (identical(medium, "html")) {
-    out <- gda_render(x, ...)
+  if (!identical(medium, "console")) {
+    out <- gda_render(x, medium, ...)
     print(out)
     return(invisible(out))
   }
   # The medium is STATED for the delegated call, never left to be re-read: `library(ggfacto)` alone
-  # leaves the option unset (see gda_medium()). Console and markdown both delegate -- only html has
-  # arguments of its own, which is why it is the one branch here.
+  # leaves the option unset (see gda_medium()).
   withr::with_options(list(tabxplor.print = medium), print(gda_plain(x), ...))
   invisible(x)
 }
@@ -226,7 +236,7 @@ print.ggfacto_summary <- function(x, ...) {
 #' @noRd
 knit_print.ggfacto_summary <- function(x, ...) {
   medium <- gda_medium()
-  if (identical(medium, "html")) return(knitr::knit_print(gda_render(x)))
+  if (!identical(medium, "console")) return(knitr::knit_print(gda_render(x, medium)))
   withr::with_options(list(tabxplor.print = medium),
                       knitr::knit_print(gda_plain(x), ...))
 }

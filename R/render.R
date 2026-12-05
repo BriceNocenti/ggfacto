@@ -2,17 +2,19 @@
 #   palettes, ggi(), ggsave2(), as_ggfacto_plot(), and the internal plot_path().
 # ROLE: What every 2D graph ends in. as_ggfacto_plot() makes it a ggfacto graph (its class, its
 #   render hints), theme_facto() supplies the axis titles carrying eigenvalue percentages, ggi()
-#   turns it into a girafe widget (a widget passes through), hovered in one gold (hover_gold()),
-#   with the stylesheet that shows an element while another is hovered (reveal_on_hover()) and the
-#   rule keeping a tooltip's colours against the host page's (tooltip_ink()), or saves it as a
+#   turns it into a girafe widget (a widget passes through), laid out on ggsave2()'s 21 cm page
+#   (page_width_cm()), hovered in one gold (hover_gold()), with the stylesheet that shows an element
+#   while another is hovered (reveal_on_hover()), the rule keeping a tooltip's colours against the
+#   host page's (tooltip_ink()), the zero strokes ggiraph drops (zero_strokes()), the buttons
+#   hiding a role and the tooltips' switch (role_tags(), toggles_js()), or saves it as a
 #   standalone page that fills its window or frame (fill_page(), R/knit.R); ggsave2() writes an
 #   image. Both name the file through plot_path() and open it in the system's viewer (open_file()).
 # KEY CONSTRAINTS:
 #   - theme_facto() returns a LIST of ggplot objects, not a theme: it is `+`-ed as a whole.
 #   - "Jaune 800" is commented out of both palettes on purpose: its gold is the hover colour
 #     (hover_gold()), and a point already painted with it could not be seen to highlight.
-#   - ggi()/ggsave2() read css_hover, css_tooltip and height_width_ratio from the plot object's
-#     ATTRIBUTES. They are absent on a plain ggplot, so every read must tolerate NULL.
+#   - ggi()/ggsave2() read css_hover, css_tooltip, height_width_ratio and ggfacto_toggles from the
+#     plot object's ATTRIBUTES. They are absent on a plain ggplot, so every read must tolerate NULL.
 #   - ggi() hands the girafe to as_ggfacto_widget() (R/knit.R), which records the aspect ratio it
 #     just resolved. That attribute is the ONLY geometry a knitted <iframe> has to go on, so it
 #     must keep being written here, where width and height are both known.
@@ -154,8 +156,10 @@ material_colors_dark <- function() {
 #' \code{\link{ggca}}, \code{\link{ggpca}}, \code{\link{ggpca_cor_circle}}), with or without
 #' \pkg{ggplot2} elements added with \code{+}. A graph that is already interactive is returned as it
 #' is.
-#' @param width The width in centimeters. Default to printing device's size.
-#' @param height The height in centimeters. Default to printing device's size.
+#' @param width The width of the page the graph is laid out on, in centimeters: 21 by default, as
+#' \code{\link{ggsave2}()}'s image. The widget then fills the width of its window or frame, text
+#' and points included, so a larger \code{width} makes them smaller on screen.
+#' @param height The height in centimeters. By default, the graph's own ratio of height to width.
 #' @param keep_ratio By default, the height is forced based of the relative
 #' size of the MCA's axes. Set to \code{FALSE} to avoid this behavior.
 #' @param savewidget Should the html widget be saved on disk ? The file is standalone:
@@ -167,6 +171,14 @@ material_colors_dark <- function() {
 #' @param open Should the resulting file be opened at once, in the browser ?
 #' @param name The name of the file to save.
 #' @param replace Replace file ? By default, number added to find a new name.
+#' @param toggles Show the buttons that hide and show again the active variables, the supplementary
+#' variables, the points of the cloud or the clusters (with their tooltips), and the button that
+#' switches the tooltips between click and hover?
+#' @param tooltips When a tooltip shows: \code{"click"} (the default), on a click on an element,
+#' while the pointer stays on it, so the graph can be read without a tooltip at every move; or
+#' \code{"hover"}, as soon as the pointer is on an element. Set it once for a session or a document
+#' with \code{options(ggfacto.tooltips = "hover")}, which \code{ggfacto(interactive = TRUE)} follows
+#' too. The button of the graph switches it.
 #' @param ... Additional arguments to pass to \code{\link[ggiraph:girafe]{girafe}} and
 #' \code{\link[ggiraph:dsvg]{dsvg}}. The widget embeds the Liberation Sans font alone;
 #' \code{font_set} (see \code{\link[gdtools:font_set]{gdtools::font_set()}}) embeds others.
@@ -181,15 +193,18 @@ material_colors_dark <- function() {
 ggi <- function(plot = ggplot2::last_plot(),
                 width = NULL, height = NULL, keep_ratio = TRUE,
                 savewidget = FALSE, dir = NULL, name = "Plot", replace = FALSE,
-                open = rlang::is_interactive(), ..., iframe, pixel_width
+                open = rlang::is_interactive(), toggles = TRUE,
+                tooltips = getOption("ggfacto.tooltips", "click"), ..., iframe, pixel_width
 ) {
   if (!missing(iframe) || !missing(pixel_width)) deprecated_notice(
     "ggi::iframe", "ggi(iframe =, pixel_width =) are deprecated and ignored.")
 
   # DESIGN: a widget passes through, so `ggpca_cor_circle(interactive = TRUE) |> ggi()` and a
   #   second ggi() cost nothing; it can still be saved.
+  tooltips <- match.arg(tooltips, c("click", "hover"))
   widget <- if (inherits(plot, "htmlwidget")) plot else girafe_widget(plot, width, height,
-                                                                        keep_ratio, ...)
+                                                                        keep_ratio, toggles,
+                                                                        tooltips, ...)
 
   if (savewidget == FALSE) {
     return(widget)
@@ -240,7 +255,7 @@ hover_css <- function(line = "", area = "") {
     str_c("stroke:", g, ";"),
     text  = str_c("fill:", hover_gold_text(), ";stroke:#ffffff;stroke-width:3px;",
                   "stroke-opacity:0.95;stroke-linejoin:round;paint-order:stroke;font-weight:bold;"),
-    point = str_c("fill:", g, ";stroke:", g, ";", hover_pulse()),
+    point = str_c("fill:", g, ";stroke:", g, ";stroke-width:1px;", hover_pulse()),
     line  = str_c("stroke:", g, ";fill:none;", hover_pulse(), line),
     area  = str_c("stroke:", g, ";", hover_pulse(), area))
 }
@@ -262,7 +277,7 @@ hover_pulse <- function() "animation:ggpulse var(--ggpulse, 0.6s) ease-in-out in
 #   9.2 MB. `ggi(font_set =)` passes another through `...`.
 #' @keywords internal
 #' @noRd
-girafe_widget <- function(plot, width, height, keep_ratio,
+girafe_widget <- function(plot, width, height, keep_ratio, toggles = TRUE, tooltips = "click",
                           font_set = gdtools::font_set(sans = gdtools::font_liberation("sans")),
                           ...) {
   css_hover <- attr(plot, "css_hover", exact = TRUE)
@@ -278,12 +293,17 @@ girafe_widget <- function(plot, width, height, keep_ratio,
                          "background-color:#eeeeee;white-space:nowrap;font-size:0.85em;")
   }
 
-  width <- if (is.null(width)) grDevices::dev.size("in")[1] else width / 2.54
+  # DESIGN: the widget is laid out on the page ggsave2() draws its image on, 21 cm, whatever the
+  #   device: a text of `text_size` mm then reads on screen at mm x container / page, as an image of
+  #   the same width does, and ggrepel places the labels as in the image. dev.size() -- 7 in in
+  #   knitr, the size of the Plots pane in a session -- made the same text 1.4 times larger in the
+  #   widget than in the course's 10 in images, and the layout depend on the pane.
+  width <- (if (is.null(width)) page_width_cm() else width) / 2.54
   ratio <- attr(plot, "height_width_ratio", exact = TRUE)
   height <- if (keep_ratio && !is.null(ratio)) {
     width * ratio
   } else if (is.null(height)) {
-    grDevices::dev.size("in")[2]
+    width / 1.418919
   } else {
     height / 2.54
   }
@@ -292,8 +312,17 @@ girafe_widget <- function(plot, width, height, keep_ratio,
                             font_set = font_set, ...) |>
     ggiraph::girafe_options(ggiraph::opts_tooltip(css = css_tooltip),
                             ggiraph::opts_hover(css = css_hover))
-  widget$x$html <- pulse_on_hover(tooltip_ink(reveal_on_hover(widget$x$html)))
+  widget$x$html <- pulse_on_hover(tooltip_ink(reveal_on_hover(role_tags(zero_strokes(
+    widget$x$html)))))
   widget <- htmlwidgets::onRender(widget, underline_js())
+  names <- attr(plot, "ggfacto_toggles", exact = TRUE)
+  # DESIGN: the script runs on every graph of ggfacto, buttons or not: it carries the tooltips'
+  #   mode, clicks by default (`tooltips`), so a cloud can be read without a tooltip unfolding at
+  #   every move; a plain ggplot keeps ggiraph's hover.
+  if (!is.null(names)) {
+    widget <- htmlwidgets::onRender(widget, toggles_js(), data = c(
+      as.list(names), list(bar = isTRUE(toggles), tip_mode = tooltips)))
+  }
   as_ggfacto_widget(widget, ratio = height / width)
 }
 
@@ -477,7 +506,7 @@ pulse_on_hover <- function(svg) {
 }
 
 # The browser half of pulse_on_hover(): an underline under each text that has a hover id, measured
-# in bold (a hovered text turns bold, and wider). A label in a box -- a cluster's -- has its border
+# in bold (a hovered text turns bold, and wider), once the widget's embedded font is loaded. A label in a box -- a cluster's -- has its border
 # to pulse, and none. Run once per widget, by htmlwidgets::onRender().
 #' @keywords internal
 #' @noRd
@@ -485,7 +514,8 @@ underline_js <- function() "function(el) {
   var svg = el.querySelector('svg');
   if (!svg || svg.querySelector('.gg-under')) return;
   var NS = 'http://www.w3.org/2000/svg';
-  svg.querySelectorAll('text[data-id]').forEach(function(t) {
+  var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  fonts.then(function() { svg.querySelectorAll('text[data-id]').forEach(function(t) {
     var id = t.getAttribute('data-id'), p = t.previousElementSibling;
     if (p && p.tagName === 'polygon' && p.getAttribute('data-id') === id) return;
     var fw = t.style.fontWeight;
@@ -497,22 +527,302 @@ underline_js <- function() "function(el) {
     u.setAttribute('y1', y); u.setAttribute('y2', y);
     u.setAttribute('class', 'gg-under');
     u.setAttribute('data-under', id);
+    if (t.hasAttribute('data-ggrole')) u.setAttribute('data-ggrole', t.getAttribute('data-ggrole'));
     t.parentNode.insertBefore(u, t);
-  });
+  }); });
 }"
+
+# WARNING: ggiraph's device writes no `stroke-width` on an element whose stroke is 0 -- and SVG's
+#   default is 1: a clustered point (`stroke = 0`) took a 1-unit contour at the point's opacity,
+#   larger and more saturated than in the image (svglite writes `stroke-width: 0.00`). Every element
+#   that has a stroke and no width gets its 0 back; a width of 1 is written, so nothing else moves.
+#   A hovered point's css gives it a contour of its own, which pulses (hover_css()).
+#' @keywords internal
+#' @noRd
+zero_strokes <- function(svg) {
+  m <- gregexpr("<(circle|line|polyline|polygon|path|rect) [^>]*>", svg, perl = TRUE)
+  regmatches(svg, m) <- lapply(regmatches(svg, m), function(tag) {
+    bare <- grepl(" stroke='", tag, fixed = TRUE) & !grepl("stroke-width=", tag, fixed = TRUE)
+    tag[bare] <- sub(" stroke='", " stroke-width='0' stroke='", tag[bare], fixed = TRUE)
+    tag
+  })
+  svg
+}
+
+# The width of the page a graph is laid out on, in cm: ggsave2()'s image and ggi()'s widget alike.
+#' @keywords internal
+#' @noRd
+page_width_cm <- function() 21
+
+# Writes the role each element carries in its hover id (role_id(), `ggr-<role>-<id>`) as an
+# attribute of its own, `data-ggrole`, and leaves the bare hover id everywhere the svg names it --
+# the elements and a layer's own hover css -- so ggiraph lights a variable's elements together, as
+# before. A stylesheet hides a role while the svg carries the class `ggoff-<role>`, which the
+# buttons of toggles_js() switch.
+# WARNING: `display:none`, never `visibility`: ggiraph gives every element with an id
+#   `pointer-events: all`, which catches the pointer through `visibility:hidden` -- a hidden level
+#   would still light up and show its tooltip. Out of the rendering, it does neither.
+#' @keywords internal
+#' @noRd
+role_tags <- function(svg) {
+  if (!grepl("ggr-", svg, fixed = TRUE)) return(svg)
+  svg <- gsub("data-id='(reveal-)?ggr-([a-z]+)-([^']+)'", "data-id='\\1\\3' data-ggrole='\\2'", svg)
+  svg <- gsub("ggr-[a-z]+-", "", svg)
+  svgid <- regmatches(svg, regexpr("(?<=<svg )[^>]*?id='\\K[^']+", svg, perl = TRUE))
+  if (length(svgid) == 0) return(svg)
+  roles <- c("profiles", "active", "sup", "clust")
+  style <- paste0("<style>", paste0("#", svgid, ".ggoff-", roles, " [data-ggrole='", roles,
+                                    "'] { display:none !important; }", collapse = "\n"),
+                  "</style>")
+  sub("(<svg [^>]*>)", paste0("\\1", style), svg)
+}
+
+# The look of the buttons, the course's clickable plans' (webex.css): a role shown is CHOSEN, gold
+# as a chosen target; a role hidden is a target still to choose, blue (txtheme's light blue) in a
+# dashed border; a hovered or focused button pulses its border, as a hovered target does. Opaque
+# fills: the bar sits over the panel, and a point under a translucent one blurred its words.
+# DESIGN: the tooltips' switch is a MODE, not a role to show: a round button set apart from the
+#   filters, a bubble alone, blue in a solid border -- outlined at click, filled at hover (tooltips
+#   that come by themselves) -- where a gold button reads as "this is shown".
+# WARNING: inserted in a JavaScript string between single quotes: no quote of either kind here.
+#' @keywords internal
+#' @noRd
+toggles_css <- function() paste0(
+  ".gg-toggles { position:absolute; z-index:3; display:flex; flex-wrap:wrap; gap:4px;",
+  " max-width:calc(100% - 8px); }",
+  " .gg-toggles button { margin:0; padding:2px 9px; border-radius:1em; cursor:pointer;",
+  " font:600 12px/1.25 system-ui, -apple-system, Arial, sans-serif; letter-spacing:normal;",
+  " text-transform:none; box-shadow:none; }",
+  " .gg-toggles button[aria-pressed=true] { border:2px solid ", hover_gold(), ";",
+  " background:#f8e7b3; color:#5c4400; }",
+  " .gg-toggles button[aria-pressed=false] { border:2px dashed #2c5d8f; background:#eaeff4;",
+  " color:#2c5d8f; }",
+  " @keyframes gg-tog-or { 0%, 100% { border-color:rgba(230, 174, 2, 1); }",
+  " 50% { border-color:rgba(230, 174, 2, 0.3); } }",
+  " @keyframes gg-tog-bleu { 0%, 100% { border-color:rgba(44, 93, 143, 1); }",
+  " 50% { border-color:rgba(44, 93, 143, 0.3); } }",
+  " .gg-toggles button[aria-pressed=true]:hover, .gg-toggles button[aria-pressed=true]:focus-visible",
+  " { animation:gg-tog-or 0.6s ease-in-out infinite; }",
+  " .gg-toggles button[aria-pressed=false]:hover, .gg-toggles button[aria-pressed=false]:focus-visible",
+  " { animation:gg-tog-bleu 0.6s ease-in-out infinite; }",
+  " .gg-toggles button.gg-tipbtn { margin-left:12px; padding:2px 7px; border:2px solid #2c5d8f;",
+  " background:#ffffff; color:#2c5d8f; line-height:0; }",
+  " .gg-toggles button.gg-tipbtn:first-child { margin-left:0; }",
+  " .gg-toggles button.gg-tipbtn[aria-pressed=true] { background:#2c5d8f; color:#ffffff; }",
+  " .gg-tipbtn svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.6;",
+  " stroke-linejoin:round; }",
+  " .gg-tipbtn[aria-pressed=true] svg { fill:currentColor; }",
+  " .gg-toggles button.gg-tipbtn:hover, .gg-toggles button.gg-tipbtn:focus-visible",
+  " { animation:gg-tog-bleu 0.6s ease-in-out infinite; }",
+  " @media (prefers-reduced-motion: reduce) { .gg-toggles button { animation-duration:1.2s !important; } }")
+
+# The buttons that hide a role and show it again, one per role the graph draws, none for a single
+# role, in the order a reading takes -- active variables, supplementary ones, the cloud, the
+# clusters: a bar of our own in the top left corner of the panel (the y axis's title is above it),
+# outside ggiraph's toolbar, whose internals change between versions. It sits in the svg's own box,
+# which is as tall as the graph, where a widget's box can be shorter (a page saved without
+# fill_page()). Its stylesheet (toggles_css()) is added once to the page. `data` names the buttons, in the graph's language. Run once
+# per widget, by htmlwidgets::onRender(), after underline_js().
+#' @keywords internal
+#' @noRd
+# WARNING: a ggrepel segment has no hover id (ggiraph gives its attributes to a label's text and box
+#   alone), and ggrepel draws ALL the segments of a layer before all its labels, so a segment is not
+#   next to its label. Each solid line of the untagged run that precedes a layer's labels takes the
+#   role of the label of its own colour whose box its label end touches (the end away from its
+#   arrowhead, the polyline after it, which takes the same role); the axes, dashed, never do.
+# WARNING: measured once the fonts are loaded (`document.fonts.ready`): the widget's own font is
+#   embedded and loads after the first render, and a label measured in the fallback font missed
+#   its segment by a few pixels on a dense MCA.
+toggles_js <- function() paste0("function(el, x, data) {
+  var toggles_css = '", toggles_css(), "';
+  var svg = el.querySelector('svg');
+  if (!svg || !data || el.querySelector('.gg-toggles')) return;
+  var ink = function(c) { return (c || '#000000').toLowerCase(); };
+  var free = function(e) {
+    return /^(line|polyline)$/.test(e.tagName) && !e.hasAttribute('data-id') &&
+      !e.hasAttribute('data-reveal') && !e.classList.contains('gg-under');
+  };
+  var gap = function(px, py, b) {
+    var dx = Math.max(b.x - px, 0, px - b.x - b.width);
+    var dy = Math.max(b.y - py, 0, py - b.y - b.height);
+    return Math.sqrt(dx * dx + dy * dy);
+  };
+  var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  fonts.then(function() { svg.querySelectorAll('g').forEach(function(g) {
+    var c = Array.prototype.slice.call(g.children), i = 0;
+    while (i < c.length) {
+      var run = [];
+      while (i < c.length && free(c[i])) { run.push(c[i]); i++; }
+      if (!run.length) { i++; continue; }
+      var labs = [];
+      for (var j = i; j < c.length; j++) {
+        var e = c[j];
+        if (e.classList.contains('gg-under')) continue;
+        if (!e.hasAttribute('data-ggrole') || !/^(text|polygon|rect)$/.test(e.tagName)) break;
+        if (e.tagName === 'text') labs.push({ role: e.getAttribute('data-ggrole'),
+          ink: ink(e.getAttribute('fill')), box: e.getBBox() });
+      }
+      var last = null;
+      run.forEach(function(s) {
+        if (s.tagName === 'polyline') {
+          if (last) s.setAttribute('data-ggrole', last);
+          return;
+        }
+        last = null;
+        if (s.getAttribute('stroke-dasharray')) return;
+        var x1 = +s.getAttribute('x1'), y1 = +s.getAttribute('y1'),
+            x2 = +s.getAttribute('x2'), y2 = +s.getAttribute('y2'), best = null, bd = Infinity;
+        // the label's end: the one away from the arrowhead, when the polyline after it is one
+        var head = s.nextElementSibling, ends = [[x1, y1], [x2, y2]];
+        if (head && head.tagName === 'polyline' && free(head) && head.points &&
+            head.points.numberOfItems > 1) {
+          var tip = head.points.getItem(1),
+              d1 = Math.hypot(x1 - tip.x, y1 - tip.y), d2 = Math.hypot(x2 - tip.x, y2 - tip.y);
+          ends = [d1 > d2 ? [x1, y1] : [x2, y2]];
+        }
+        labs.forEach(function(l) {
+          if (l.ink !== ink(s.getAttribute('stroke'))) return;
+          var d = Math.min.apply(null, ends.map(function(e) { return gap(e[0], e[1], l.box); }));
+          if (d < bd) { bd = d; best = l; }
+        });
+        if (best && bd <= Math.max(4, 0.6 * best.box.height)) {
+          s.setAttribute('data-ggrole', best.role);
+          last = best.role;
+        }
+      });
+    }
+  }); });
+  var roles = ['active', 'sup', 'profiles', 'clust'].filter(function(r) {
+    return data[r] && svg.querySelector('[data-ggrole=\"' + r + '\"]');
+  });
+  var sid = svg.id, tips = !!(data.tip_hover && svg.querySelector('[title]')),
+      showBar = data.bar !== false;
+  if (!tips && (!showBar || roles.length < 2)) return;
+  if (!document.getElementById('gg-toggles-css')) {
+    var css = document.createElement('style');
+    css.id = 'gg-toggles-css';
+    css.textContent = toggles_css;
+    document.head.appendChild(css);
+  }
+  var bar = document.createElement('div');
+  bar.className = 'gg-toggles';
+  bar.setAttribute('role', 'group');
+  if (showBar && roles.length >= 2) roles.forEach(function(r) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = data[r];
+    b.setAttribute('aria-pressed', 'true');
+    b.addEventListener('click', function() {
+      var off = svg.classList.toggle('ggoff-' + r);
+      b.setAttribute('aria-pressed', off ? 'false' : 'true');
+    });
+    bar.appendChild(b);
+  });
+  // The tooltips at a click only (the default, `tip_mode`) or at hover (ggiraph's way): one round
+  // button, a bubble, outlined for the click, filled for the hover; its title says the mode and
+  // what a click does. ggiraph
+  // fills and places its tooltip at hover whatever the mode: a class on the body hides it
+  // (`visibility`, which its opacity fade leaves alone), and a click on an element shows it until
+  // the pointer leaves the element. Its one handle is its class, `tooltip_<svg id>`, which
+  // tooltip_ink() styles too.
+  // WARNING: ggiraph clears its tooltip on `pointerdown`, the start of any click: in click mode, a
+  //   listener capturing on the document stops a pointerdown aimed at the graph before it reaches
+  //   ggiraph; the click itself, and the hover's gold, do not depend on it.
+  if (tips) {
+    var st = document.createElement('style');
+    st.textContent = 'body.ggtip-click-' + sid + ' .tooltip_' + sid +
+      ' { visibility:hidden !important; } body.ggtip-click-' + sid + '.ggtip-open-' + sid +
+      ' .tooltip_' + sid + ' { visibility:visible !important; }';
+    document.head.appendChild(st);
+    var tb = document.createElement('button'), cls = document.body.classList, opened = null;
+    tb.type = 'button';
+    tb.className = 'gg-tipbtn';
+    var NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg'),
+        pa = document.createElementNS(NS, 'path');
+    ic.setAttribute('viewBox', '0 0 16 16');
+    ic.setAttribute('aria-hidden', 'true');
+    pa.setAttribute('d', 'M2.5 2.5h11a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H7.5l-3.5 3v-3H2.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z');
+    ic.appendChild(pa);
+    tb.appendChild(ic);
+    var clicking = function() { return cls.contains('ggtip-click-' + sid); };
+    var close = function() { opened = null; cls.remove('ggtip-open-' + sid); };
+    var show = function() {
+      var c = clicking();
+      tb.setAttribute('aria-pressed', c ? 'false' : 'true');
+      tb.title = c ? data.tip_click : data.tip_hover;
+      tb.setAttribute('aria-label', tb.title);
+    };
+    tb.addEventListener('click', function() {
+      cls.toggle('ggtip-click-' + sid);
+      close();
+      show();
+    });
+    if (data.tip_mode !== 'hover') cls.add('ggtip-click-' + sid);
+    show();
+    if (showBar) bar.appendChild(tb);
+    document.addEventListener('pointerdown', function(ev) {
+      if (clicking() && svg.contains(ev.target)) ev.stopPropagation();
+    }, true);
+    svg.addEventListener('click', function(ev) {
+      var t = ev.target.closest && ev.target.closest('[title]');
+      if (!t || !clicking()) return;
+      opened = t;
+      cls.add('ggtip-open-' + sid);
+    });
+    svg.addEventListener('mouseover', function(ev) {
+      if (opened && opened !== ev.target && !opened.contains(ev.target)) close();
+    });
+    svg.addEventListener('mouseleave', close);
+  }
+  if (!bar.children.length) return;
+  // in the top left corner of the panel, read in pixels on the svg as laid out, so the bar keeps
+  // it when the widget rescales or ggiraph's fullscreen moves the svg into a letterboxed modal
+  var g = (svg.querySelector('[data-ggrole]') || svg.querySelector('[data-id]'));
+  g = g && g.closest('g[clip-path]');
+  var m = g && /#([^)'\"]+)/.exec(g.getAttribute('clip-path')),
+      clip = m && document.getElementById(m[1]),
+      r = clip && clip.querySelector('rect');
+  var place = function() {
+    var host = svg.parentNode;
+    if (!host) return;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    if (bar.parentNode !== host) host.appendChild(bar);
+    var ctm = svg.getScreenCTM(), hb = host.getBoundingClientRect(), sb = svg.getBoundingClientRect(),
+        x0 = sb.left - hb.left, x1 = sb.right - hb.left, y0 = sb.top - hb.top;
+    if (r && ctm) {
+      x0 = ctm.a * r.x.baseVal.value + ctm.e - hb.left;
+      x1 = ctm.a * (r.x.baseVal.value + r.width.baseVal.value) + ctm.e - hb.left;
+      y0 = ctm.d * r.y.baseVal.value + ctm.f - hb.top;
+    }
+    bar.style.left = Math.max(0, x0 + host.scrollLeft + 4) + 'px';
+    bar.style.top  = Math.max(0, y0 + host.scrollTop + 4) + 'px';
+    bar.style.maxWidth = Math.max(80, x1 - x0 - 8) + 'px';
+  };
+  // WARNING: ggiraph's fullscreen is no Fullscreen API: it MOVES the svg into a modal appended to
+  //   the body, and back on close. The controls follow it: an observer on the svg's own box, which
+  //   loses then regains it.
+  var home = svg.parentNode;
+  if (window.MutationObserver) new MutationObserver(function() {
+    setTimeout(place, 0);
+  }).observe(home, { childList: true });
+  if (window.ResizeObserver) new ResizeObserver(place).observe(svg);
+  window.addEventListener('resize', place);
+  place();
+}")
 
 # Why this exists: every 2D graph ends here, so that it is a ggplot that knows what it is -- its
 # class for knit_print() (R/knit.R), its render hints for ggi() and ggsave2().
 # DESIGN: the class is PREPENDED and the hints ride as ATTRIBUTES, which both survive `+`. Never list
 #   slots, and never an append(): that flattens the S7 ggplot into a plain list, and ggplot_build(),
 #   grid.draw() and so ggsave2() stop dispatching on it. `ratio` is height / width, NULL when the
-#   graph has no opinion.
+#   graph has no opinion; `toggles` names the buttons of each role the widget can hide.
 #' @keywords internal
 #' @noRd
-as_ggfacto_plot <- function(p, ratio = NULL, css_hover = NULL) {
+as_ggfacto_plot <- function(p, ratio = NULL, css_hover = NULL, toggles = NULL) {
   if (!is.null(ratio) && (length(ratio) != 1 || !is.finite(ratio) || ratio <= 0)) ratio <- NULL
   attr(p, "height_width_ratio") <- ratio
   if (!is.null(css_hover)) attr(p, "css_hover") <- css_hover
+  if (!is.null(toggles)) attr(p, "ggfacto_toggles") <- toggles
   class(p) <- unique(c("ggfacto_plot", class(p)))
   p
 }

@@ -15,7 +15,9 @@
 #     at hover but the tooltip (projection_layers()). `ordered_path` joins the levels of an ordered
 #     factor in their order (`lv_rank`), dotted, under the labels (ordered_paths()).
 #   - The graph leaves through as_ggfacto_plot() (R/render.R): a real ggplot, its class and its
-#     render hints as attributes.
+#     render hints as attributes, the names of ggi()'s buttons among them.
+#   - Every hover id is drawn with its layer's role (role_id()), which ggi() turns into an attribute
+#     of its own: the buttons hide a role, and a cluster's id is shared across roles.
 #   - This file must keep sorting AFTER mca-data.R in the C locale: `@describeIn ggmca` names the
 #     merged help topic after whichever block roxygen reads first, and that is file order.
 # See: CLAUDE.md section ggfacto architecture > How a graph is built.
@@ -33,12 +35,12 @@ ggmca_plot <- function(plot_data,
                        text_repel = TRUE, title, ellipses = NULL,
                        actives_in_bold = NULL, sup_in_italic = TRUE,
                        xlim, ylim, out_lims_move = FALSE,
-                       color_profiles = TRUE, base_profiles_color = "#bbbbbb",
-                       alpha_profiles = 0.7,
+                       color_profiles = TRUE, base_profiles_color = "#c3c3c3",
+                       alpha_profiles = 0.5,
                        shift_colors = 0, colornames_recode,
                        scale_color_light = material_colors_light(),
                        scale_color_dark  = material_colors_dark(),
-                       text_size = 3, size_scale_max = NULL, dist_labels = c("auto", 0.04),
+                       text_size = 3.5, size_scale_max = NULL, dist_labels = c("auto", 0.04),
                        right_margin = 0, use_theme = TRUE, get_data = FALSE, proj = NULL,
                        ordered_path = c("sup", "all", "none"), data) {
   # `data` was renamed `plot_data` in 0.4.0, freeing `data` for the microdata across the ggmca_*
@@ -194,7 +196,7 @@ ggmca_plot <- function(plot_data,
     profiles <- ggiraph::geom_point_interactive(
       data = pc,
       ggplot2::aes(x = !!dim1, y = !!dim2, size = .data$wcount, colour = .data$color_group,
-                   tooltip = .data$interactive_text, data_id = .data$id),
+                   tooltip = .data$interactive_text, data_id = role_id("profiles", .data$id)),
       na.rm = TRUE, inherit.aes = FALSE, show.legend = FALSE, alpha = alpha_profiles,
       stroke = if (length(clust) != 0) 0 else 0.5
     )
@@ -209,15 +211,17 @@ ggmca_plot <- function(plot_data,
     ellipses_layer <- if (type == "facets") {
       ggiraph::geom_path_interactive(
         data = ellipses_coord,
-        ggplot2::aes(x = !!dim1, y = !!dim2, group = .data$lvs, data_id = .data$id,
+        ggplot2::aes(x = !!dim1, y = !!dim2, group = .data$lvs, data_id = role_id("sup", .data$id),
                      weight = .data$row.w),
         color = "black", stat = "ellipse", type = "t", level = ellipses, linewidth = 1,
         segments = 360, alpha = 1, inherit.aes = FALSE)
     } else {
-      ggplot2::geom_path(
+      # an ellipse carries its variable's hover id: it lights with its level, and hides with the
+      # supplementary variables (ggi()'s buttons)
+      ggiraph::geom_path_interactive(
         data = ellipses_coord,
         ggplot2::aes(x = !!dim1, y = !!dim2, group = .data$lvs, color = .data$color_group,
-                     weight = .data$row.w),
+                     weight = .data$row.w, data_id = role_id("sup", .data$id)),
         stat = "ellipse", type = "t", level = ellipses, linewidth = 1, segments = 360,
         alpha = 1, inherit.aes = FALSE)
     }
@@ -255,7 +259,7 @@ ggmca_plot <- function(plot_data,
                                  aesthetics = c("colour", "fill"), na.value = "black"),
     ggplot2::theme(plot.margin = ggplot2::margin(r = right_margin, unit = "cm")),
     if (!is.null(title)) ggplot2::labs(title = title),
-    if (!is.null(vec)) vector_frame(biplot = !is.null(vec$cloud), base_profiles_color)
+    if (!is.null(vec)) vector_frame(biplot = !is.null(vec$cloud))
   )
 
   if (get_data) return(list(
@@ -296,14 +300,16 @@ ggmca_plot <- function(plot_data,
         ggiraph::geom_text_repel_interactive(
           data = names_data,
           ggplot2::aes(x = !!dim1, y = !!dim2, label = .data$lvs, colour = .data$color_group,
-                       tooltip = .data$interactive_text, data_id = .data$id),
+                       tooltip = .data$interactive_text,
+                       data_id = role_id(.data$role, .data$id)),
           size = text_size, hjust = "left", segment.alpha = 0.2, direction = "both",
           nudge_x = dist_labels, point.padding = 0.25, na.rm = TRUE, fontface = "plain",
           inherit.aes = FALSE),
         ggiraph::geom_point_interactive(
           data = coloured,
           ggplot2::aes(x = !!dim1, y = !!dim2, size = .data$wcount, colour = .data$color_group,
-                       tooltip = .data$interactive_text, data_id = .data$id),
+                       tooltip = .data$interactive_text,
+                       data_id = role_id(.data$role, .data$id)),
           shape = 18, na.rm = TRUE, inherit.aes = FALSE)
       )) +
       clust_labels + vl$labels + mean_point_graph
@@ -326,7 +332,7 @@ ggmca_plot <- function(plot_data,
       ggiraph::geom_point_interactive(
         data = vars_data[vars_data$vars %in% sup_vars[1], ],
         ggplot2::aes(x = !!dim1, y = !!dim2, group = .data$lvs,
-                     data_id = .data$id, tooltip = .data$interactive_text),
+                     data_id = role_id("sup", .data$id), tooltip = .data$interactive_text),
         color = "black", shape = 17, size = 0, stroke = 10,
         inherit.aes = FALSE, na.rm = TRUE, show.legend = FALSE
       ) +
@@ -334,7 +340,15 @@ ggmca_plot <- function(plot_data,
       graph_theme_acm + ellipses_layer + vl$circle + vl$arrows + vl$labels
   }
 
-  as_ggfacto_plot(plot_output, ratio, css_hover)
+  # the names of the widget's buttons (ggi()), in the model's language: one per role it can hide,
+  # and the switch of its tooltips
+  toggles <- c(profiles = if (!is.null(vec)) gettext("Individuals") else gettext("Profiles"),
+               active   = gettext("Active variables"),
+               sup      = gettext("Supplementary variables"),
+               clust    = gettext("Clusters"),
+               tip_hover = gettext("Tooltips on hover: click to show them on click only."),
+               tip_click = gettext("Tooltips on click: click to show them on hover."))
+  as_ggfacto_plot(plot_output, ratio, css_hover, toggles)
   })
 }
 
@@ -395,7 +409,7 @@ vector_layers <- function(vd, radius, dim1, dim2, proj, text_size, biplot = FALS
   turn <- seq(0, 2 * pi, length.out = 361)
   circle <- data.frame(x = radius * cos(turn), y = radius * sin(turn))
   projections <- data.frame(
-    id = paste0("reveal-", rep(vd$id, 2)), x0 = rep(x, 2), y0 = rep(y, 2),
+    id = paste0("reveal-", role_id("active", rep(vd$id, 2))), x0 = rep(x, 2), y0 = rep(y, 2),
     x = c(x, rep(0, length(x))), y = c(rep(0, length(y)), y),
     label = c(paste0("x=", round(x / radius, 2)), paste0("y=", round(y / radius, 2))))
   shown <- if (proj) 1 else 0
@@ -440,7 +454,8 @@ vector_layers <- function(vd, radius, dim1, dim2, proj, text_size, biplot = FALS
       # an arrow lights up with its name, and shows its tooltip too
       ggiraph::geom_segment_interactive(
         data = vd, ggplot2::aes(x = 0, y = 0, xend = !!dim1, yend = !!dim2,
-                                tooltip = .data$interactive_text, data_id = .data$id),
+                                tooltip = .data$interactive_text,
+                                data_id = role_id("active", .data$id)),
         colour = ink, linewidth = 0.8, inherit.aes = FALSE,
         arrow = ggplot2::arrow(length = ggplot2::unit(0.22, "cm"))),
       # DESIGN: the coordinates over the arrows, which would cross their boxes, and under the
@@ -455,7 +470,7 @@ vector_layers <- function(vd, radius, dim1, dim2, proj, text_size, biplot = FALS
     labels = ggiraph::geom_label_repel_interactive(
       data = tips,
       ggplot2::aes(x = !!dim1, y = !!dim2, label = .data$name, tooltip = .data$interactive_text,
-                   data_id = .data$id),
+                   data_id = role_id("active", .data$id)),
       colour = ink, fill = grDevices::rgb(1, 1, 1, alpha = 0.7), linewidth = 0,
       fontface = "bold", size = text_size, hjust = "outward", direction = "y", force = 0.5,
       force_pull = 1, point.padding = 0, box.padding = 0, point.size = NA,
@@ -464,14 +479,14 @@ vector_layers <- function(vd, radius, dim1, dim2, proj, text_size, biplot = FALS
 }
 
 # The frame of a graph of vectors: on the circle of correlations, a light grid to read them on; in a
-# biplot, the axes' values in the colour of the individuals, whose scale they are -- the circle
+# biplot, the axes' values in a light grey, the individuals' scale and not the arrows' -- the circle
 # carrying the correlations' own.
+# DESIGN: a grey of their own, not the points' (`base_profiles_color`): the cloud is a background,
+#   lighter than any text can be and still be read.
 #' @keywords internal
 #' @noRd
-vector_frame <- function(biplot, base_profiles_color = "#bbbbbb") {
-  if (biplot) return(ggplot2::theme(
-    axis.text = ggplot2::element_text(colour = if (is.null(base_profiles_color)) "grey50" else
-      base_profiles_color)))
+vector_frame <- function(biplot) {
+  if (biplot) return(ggplot2::theme(axis.text = ggplot2::element_text(colour = "#bbbbbb")))
   list(ggplot2::scale_x_continuous(minor_breaks = seq(-1, 1, by = 0.1)),
        ggplot2::scale_y_continuous(minor_breaks = seq(-1, 1, by = 0.1)),
        ggplot2::theme(panel.grid.major = ggplot2::element_line(linewidth = 0.3, colour = "grey85"),
@@ -485,7 +500,7 @@ vector_frame <- function(biplot, base_profiles_color = "#bbbbbb") {
 level_labels <- function(d, dim1, dim2, label, repel, text_size, colour = NULL, ...) {
   mapping <- ggplot2::aes(x = !!dim1, y = !!dim2, label = .data$lvs, colour = .data$color_group,
                           fontface = .data$face, tooltip = .data$interactive_text,
-                          data_id = .data$id)
+                          data_id = role_id(.data$role, .data$id))
   if (!is.null(colour)) mapping$colour <- NULL
   if (label) d$face <- ifelse(grepl("italic", d$face), "bold.italic", "bold")
   geom <- if (label) {
@@ -509,6 +524,15 @@ level_labels <- function(d, dim1, dim2, label, repel, text_size, colour = NULL, 
 #' @keywords internal
 #' @noRd
 ggiraph_text <- function(x) gsub("\n", "<br/>", x, fixed = TRUE)
+
+# The hover id a layer draws with, `ggr-<role>-<id>`: the elements of one variable keep one id, and
+# each says what it is -- `profiles`, `active`, `sup`, `clust` -- which ggi() writes as an attribute
+# of its own (role_tags()) for the buttons that hide a role.
+# DESIGN: the role is the LAYER's, not the id's: a CA's levels coloured by a cluster share that
+#   cluster's id with its label, and a clustered point its cluster's.
+#' @keywords internal
+#' @noRd
+role_id <- function(role, id) ifelse(is.na(id), NA_character_, paste0("ggr-", role, "-", id))
 
 # The manual palette: each key its light colour for points, its dark one for names, and the base
 # colour of the points of the cloud. A key beyond the palette takes its last colour.
@@ -630,7 +654,7 @@ ordered_paths <- function(vars_data, ordered_path, dim1, dim2) {
   ggiraph::geom_path_interactive(
     data = d,
     ggplot2::aes(x = !!dim1, y = !!dim2, group = .data$vars, colour = .data$color_group,
-                 data_id = .data$id),
+                 data_id = role_id(.data$role, .data$id)),
     hover_css = hover_css(line = "stroke-width:1.8px;"),
     linewidth = 0.4, linetype = "22", na.rm = TRUE, inherit.aes = FALSE, show.legend = FALSE)
 }

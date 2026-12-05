@@ -281,9 +281,28 @@ test_that("clust_tab of a PCA grades its means, and puts the population under th
   names(d)[names(d) == "wt"] <- "weight"
   d$clust <- hc(fx_pca(), ncp = 2, nb_clust = 3)
   tab <- clust_tab(fx_pca(), d, clust)
-  expect_setequal(as.character(tab$variables), names(d)[1:7])
+  expect_setequal(as.character(tab$row_var), names(d)[1:7])
   expect_true(any(!is.na(tabxplor::fmt_get_color_code(tab[[levels(d$clust)[1]]]))))
-  expect_true("% of population" %in% as.character(tabxplor::get_footer_tabs(tab)[[1]]$lvs))
+  expect_true("% of population" %in% as.character(tabxplor::get_footer_tabs(tab)[[1]]$levels))
+})
+
+test_that("clust_tab heads its columns as tab() does: the cluster variable, Total, no level header", {
+  d   <- fx_tea_clust() |> dplyr::rename(cah = clust)
+  tab <- clust_tab(fx_mca(), d, cah)
+  expect_identical(names(tab)[c(1:2, ncol(tab))], c("row_var", "levels", "Total"))
+  expect_identical(unique(as.character(tabxplor::get_col_var(tab[[levels(d$cah)[1]]]))), "cah")
+  md <- tabxplor::tab_md(tab, css = FALSE, print = FALSE)
+  expect_match(md, "*cah*", fixed = TRUE)
+  expect_false(grepl("\\b(lvs|Ensemble|clust)\\b", md))
+  # a cluster column named `k` is tabulated under another name: tabxplor 2.0.1 reads a column `k`
+  # inside its data.table code, and its weighted percentages come out wrong
+  k <- clust_tab(fx_pca2(), dplyr::mutate(fx_cars(), k = hc(fx_pca2(), ncp = 2, nb_clust = 3)), k)
+  cah <- clust_tab(fx_pca2(), dplyr::mutate(fx_cars(), cah = hc(fx_pca2(), ncp = 2, nb_clust = 3)),
+                   cah)
+  expect_identical(unique(as.character(tabxplor::get_col_var(k[[3]]))), "k")
+  expect_identical(format(tabxplor::get_footer_tabs(k)[[1]][[3]]),
+                   format(tabxplor::get_footer_tabs(cah)[[1]][[3]]))
+  expect_identical(lapply(k[-(1:2)], format), lapply(cah[-(1:2)], format))
 })
 
 test_that("clust_tab sends a correspondence analysis to tab()", {
@@ -291,7 +310,7 @@ test_that("clust_tab sends a correspondence analysis to tab()", {
 })
 
 test_that("a binary variable is one row read down the clusters, two read across them", {
-  lvs <- function(tab) as.character(tab$lvs)
+  lvs <- function(tab) as.character(tab$levels)
   expect_false("Not.breakfast" %in% lvs(clust_tab(fx_mca(), fx_tea_clust(), clust)))
   expect_true(all(c("breakfast", "Not.breakfast") %in%
                     lvs(clust_tab(fx_mca(), fx_tea_clust(), clust, pct = "row"))))
@@ -299,7 +318,7 @@ test_that("a binary variable is one row read down the clusters, two read across 
 
 test_that("a number is a mean row, unless `shape` cuts it into levels", {
   d <- fx_tea_clust()
-  n_rows <- function(...) sum(clust_tab(fx_mca(), d, clust, row_vars = c(sex, age), ...)$variables
+  n_rows <- function(...) sum(clust_tab(fx_mca(), d, clust, row_vars = c(sex, age), ...)$row_var
                               == "age")
   expect_identical(n_rows(), 1L)
   expect_identical(n_rows(shape = "sd_bands"), 4L)
@@ -310,7 +329,7 @@ test_that("clust_tab hides excluded levels, the missing answers first", {
   res <- fit_mca(fx_tea_na(), 1:6)
   d   <- fx_tea_na()
   d$clust <- hc(res, ncp = 3, nb_clust = 4)
-  lvs <- function(tab) as.character(tab$lvs)
+  lvs <- function(tab) as.character(tab$levels)
   expect_false(any(grepl("\\.NA$", lvs(clust_tab(res, d, clust)))))
   expect_true("breakfast.NA" %in% lvs(clust_tab(res, d, clust, excl = NULL)))
   expect_false("Not.lunch" %in% lvs(clust_tab(res, d, clust, excl = c(NA, "Not.lunch"))))

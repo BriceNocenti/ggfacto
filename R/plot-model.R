@@ -6,9 +6,11 @@
 #     the central point. So no code compares a label to a sentinel string, and a CA can colour its
 #     active levels.
 #   - Hover ids are one per VARIABLE, so hovering a level lights every level of its variable, and
-#     banded: supplementary variables from 1, active ones from 1000, clusters and the points of a
-#     cloud from 10000. A cluster's id is matched by its NAME, for its label and its points alike:
-#     cleannames re-sorts a factor, so its codes cannot link them.
+#     banded: supplementary variables from 1, active ones from 1000, clusters from 10001 and the
+#     points of the cloud 10000 -- one id for them all, so hovering one shows the whole cloud,
+#     each point keeping its own tooltip. A clustered point takes its cluster's id, matched by its
+#     NAME, for its label and its points alike: cleannames re-sorts a factor, so its codes cannot
+#     link them.
 #   - Every table is flat, with no list-column: a user edits them between the two halves.
 #   - `lv_rank` is a level's rank in an `ordered` variable, NA elsewhere (level_ranks()): the one
 #     fact the renderer needs to join a variable's levels in their order.
@@ -175,7 +177,7 @@ points_table <- function(pts, coord, clusters = NULL, clust_rows = NULL) {
     out$id          <- clust_rows$id[at]
   } else {
     out$color_group <- NA_character_
-    out$id          <- 10000L + out$nb
+    out$id          <- 10000L
   }
   coord <- as.matrix(coord)[pts$first[drawn], , drop = FALSE]
   colnames(coord) <- paste("Dim", seq_len(ncol(coord)))

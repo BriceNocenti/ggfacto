@@ -331,7 +331,7 @@ ggmca <-
 
            profiles = TRUE, profiles_tooltip_discard = "^Pas |^Non |^Not |^No ",
            clust, max_profiles = 2000,
-           alpha_profiles = 0.7, color_profiles = TRUE, base_profiles_color = "#bbbbbb",
+           alpha_profiles = 0.5, color_profiles = TRUE, base_profiles_color = "#c3c3c3",
 
            text_repel = TRUE, title, actives_in_bold = NULL, sup_in_italic = TRUE,
            ellipses = NULL,
@@ -340,7 +340,7 @@ ggmca <-
            shift_colors = 0, colornames_recode,
            scale_color_light = material_colors_light(),
            scale_color_dark  = material_colors_dark(),
-           text_size = 3, size_scale_max = NULL, dist_labels = c("auto", 0.04),
+           text_size = 3.5, size_scale_max = NULL, dist_labels = c("auto", 0.04),
            right_margin = 0, use_theme = TRUE, get_data = FALSE, proj = NULL, lang = NULL,
            ordered_path = c("sup", "all", "none"), dat, cah, cah_color_groups
   ) {

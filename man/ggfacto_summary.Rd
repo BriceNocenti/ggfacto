@@ -10,10 +10,11 @@
 \arguments{
 \item{x}{A table returned by one of the functions of [ggfacto_summary].}
 
-\item{...}{Passed to \code{\link[tabxplor]{tab_html}}, or to the console print method.}
+\item{...}{Passed to \code{\link[tabxplor]{tab_html}} or \code{\link[tabxplor]{tab_md}}, or to
+the console print method.}
 }
 \value{
-\code{x} invisibly (or the rendered object, for html).
+\code{x} invisibly (or the rendered object, for html and markdown).
 }
 \description{
 \code{\link{interpret}} (for the three analyses), \code{\link{clust_tab}} and
@@ -22,11 +23,14 @@
 only how it is \emph{shown}:
 
 \code{options(tabxplor.print = "html")} draws it with \code{\link[tabxplor]{tab_html}}: the
-Viewer pane in RStudio/Positron, a real html table when knitted. The default, \code{"console"},
-prints the plain \code{tabxplor} grid. It is the same option that governs an ordinary crosstab
---- one to set, once, at the top of a script --- and it is read at print time, so it can be set
-after the table is built. For a text file or a language model, pipe the table into
-\code{\link[tabxplor]{tab_md}} explicitly. An html summary of \emph{axes} carries no hover
+Viewer pane in RStudio/Positron, a real html table when knitted. \code{"md"} writes it in
+markdown with \code{\link[tabxplor]{tab_md}}, for a text file or a language model. The default,
+\code{"console"}, prints the plain \code{tabxplor} grid. It is the same option that governs an
+ordinary crosstab --- one to set, once, at the top of a script --- and it is read at print time,
+so it can be set after the table is built. Printed, a summary shows its columns in words
+(\emph{Positive side}, \emph{eigenvalue}); a direct call to \code{tab_md()}, \code{tab_html()}
+or \code{tab_xl()} shows their names (\code{Positive_levels}, \code{eigenvalue}), which are the
+same in every language. An html summary of \emph{axes} carries no hover
 tooltip --- every figure one would reveal already has a column of its own --- while
 \code{\link{clust_tab}}, being a crosstab of percentages, keeps them: the count behind each one
 is worth hovering for.
@@ -70,8 +74,7 @@ shown; only the contribution carries an absolute threshold.
 The \strong{colour legend is tabxplor's, saying ggfacto's nouns} --- a factorial axis has no
 chi-squared, so \code{\link[tabxplor]{set_legend_words}} re-states what the ladder grades and
 nothing else. It is therefore built at render, in the language and the palette of the call that
-prints it, with its coloured swatches, in all five media. \strong{Nothing to suppress}: a call
-written by hand is just \code{interpret(res.mca) |> tab_md(css = FALSE, print = FALSE)}.
+prints it, with its coloured swatches, in all five media: there is nothing to suppress.
 Under it, one plain line names each statistic the colours do \emph{not} grade.
 }
 

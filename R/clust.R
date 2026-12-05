@@ -20,6 +20,8 @@
 #     language.
 #   - clust_tab() reads the analysis -- its active variables, weights and fitted rows -- so nothing
 #     is given twice. HCPC_tab() and a data frame given first are the former form, on one builder.
+#     Its columns are tab()'s own -- `row_var`, `levels`, the clusters under the user's column
+#     name, `Total` -- which formations_stat's get_clust() reads by name.
 # See: CLAUDE.md section ggfacto architecture > The FactoMineR contract, and
 #   dev/hierarchical_clustering.md for the design of the workflow and the options weighed.
 
@@ -519,15 +521,22 @@ HCPC_tab <- function(data, row_vars = character(), clust, wt, excl = NA,
 clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot, cleannames,
                             ...) {
   if (is.null(row_tot)) row_tot <- gettext("% of population")
+  # WARNING: the clusters are tabulated under the name `clust` and given back their own name as
+  #   col_var at the end (tidy()). tabxplor <= 2.0.1 resolves a column named `k` inside a data.table
+  #   call (leaf_wide_pct()) and prints wrong weighted percentages -- `k` being a natural name for
+  #   clusters. Measured; on its roadmap.
+  clust_name <- clust
+  row_vars   <- setdiff(row_vars, clust)
   data <- data |>
     dplyr::select(tidyselect::all_of(row_vars), tidyselect::all_of(wt),
                   clust = tidyselect::all_of(clust)) |>
     dplyr::filter(!is.na(.data$clust))
+  clust <- "clust"
   # WARNING: the cluster names are cleaned HERE, once, for every block: the level rows and the
   #   population rows are two tab() calls, and names cleaned in one only would bind as two sets of
   #   columns ("1-Petit ecran" beside "Petit ecran").
-  if (cleannames) data$clust <- forcats::fct_relabel(as.factor(data$clust),
-                                                     ~ str_remove_all(., cleannames_condition()))
+  if (cleannames) data[[clust]] <- forcats::fct_relabel(as.factor(data[[clust]]),
+                                                       ~ str_remove_all(., cleannames_condition()))
 
   # A number is a mean row, unless `shape` asks tabxplor to cut it into levels.
   dots   <- list(...)
@@ -551,7 +560,8 @@ clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot
 
   blocks <- list()
   if (length(fct_vars) != 0) {
-    fct_tab <- tabxplor::tab(data, row_vars = tidyselect::all_of(fct_vars), col_vars = "clust",
+    fct_tab <- tabxplor::tab(data, row_vars = tidyselect::all_of(fct_vars),
+                             col_vars = tidyselect::all_of(clust),
                              wt = !!wt, pct = pct, tot = "col", na = "drop",
                              cleannames = cleannames, color = color, ...) |>
       dplyr::ungroup()
@@ -570,7 +580,8 @@ clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot
     blocks <- c(blocks, list(fct_tab))
   }
   if (length(num_vars) != 0) {
-    num_tab <- rlang::inject(tabxplor::tab(data, row_vars = "clust", col_vars = num_vars,
+    num_tab <- rlang::inject(tabxplor::tab(data, row_vars = tidyselect::all_of(clust),
+                                           col_vars = tidyselect::all_of(num_vars),
                                            wt = !!wt, na = "drop", color = color,
                                            !!!dots[setdiff(names(dots), "shape")])) |>
       tabxplor::tab_transpose(name = "levels") |>
@@ -582,7 +593,7 @@ clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot
   # their size -- so they come from their own one-variable table, transposed once. They are DISPLAY
   # rows (`row_kind`) with no comparison, and carry the table's own scale and colour measure: a
   # column claiming something else would reconcile BOTH away when bound.
-  pop_tab <- tabxplor::tab(data, row_vars = "clust", wt = !!wt, pct = "all") |>
+  pop_tab <- tabxplor::tab(data, row_vars = tidyselect::all_of(clust), wt = !!wt, pct = "all") |>
     tabxplor::tab_transpose(name = "levels")
   pop_tab   <- dplyr::filter(pop_tab, as.character(.data$levels) %in% c("pct", "n"))
   pop_kinds <- as.character(pop_tab$levels)          # "pct" / "n" -- already the row_kind vocabulary
@@ -601,10 +612,17 @@ clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot
       levels = forcats::fct_recode(factor(pop_kinds),
                                    !!!purrr::set_names(c("pct", "n"), c(row_tot, "n")))
     )
+  # DESIGN: binding the blocks loses the label columns' tabxplor role, given back here as tab()
+  #   gives it: the variable heads its block and the levels column prints no header. The names
+  #   stay tabxplor's own, `Total` included, untranslated as every column name is; the clusters
+  #   take back their user's name, which tabxplor shows over their columns.
   tidy <- function(x) {
     x |>
-      dplyr::mutate(dplyr::across(c("row_var", "levels"), ~ forcats::as_factor(as.character(.)))) |>
-      dplyr::rename("variables" = "row_var", "lvs" = "levels", "Ensemble" = "Total")
+      dplyr::mutate(
+        row_var = tabxplor::new_lvl(forcats::as_factor(as.character(.data$row_var)), role = "var"),
+        levels  = tabxplor::new_lvl(forcats::as_factor(as.character(.data$levels)), role = "level"),
+        dplyr::across(where(~ tabxplor::is_fmt(.) && identical(tabxplor::get_col_var(.), "clust")),
+                      ~ tabxplor::set_col_var(., clust_name)))
   }
   # DESIGN: when every row is a mean (a PCA), the population goes UNDER the table: bound into it,
   #   its percentages would make each column `mixed`, which an additive ladder cannot grade.
@@ -614,7 +632,7 @@ clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot
   out <- purrr::reduce(blocks, dplyr::bind_rows) |>
     dplyr::filter(!str_detect(as.character(.data$levels), "Remove levels")) |>
     tidy() |>
-    dplyr::group_by(.data$variables)
+    dplyr::group_by(.data$row_var)
 
   # It joins the summary family by its return alone: one table, the format decided at print time.
   # No legend words: the colours grade a difference, which is exactly what tabxplor's own legend

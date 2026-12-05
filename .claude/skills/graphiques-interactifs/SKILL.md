@@ -30,7 +30,12 @@ Le reste — les données des bulles, leurs tableaux — se fabrique en R, dans 
 | flèche d'ACP | ses projections apparaissent et pulsent ; la boîte d'une coordonnée est claire `#fff8e1`, bordure or | `reveal_on_hover()` |
 
 - **Un id de survol par variable** (`data_id`) : survoler une modalité allume toute sa variable, son
-  trait ordinal et ses points. C'est un choix de lecture (garder), pas une limite.
+  trait ordinal et ses points. C'est un choix de lecture (garder), pas une limite. Les points d'un
+  nuage sans classes partagent un seul id (10000) : en survoler un allume tout le nuage, chaque
+  point gardant sa bulle ; ceux d'une classe partagent l'id de la classe.
+- **Chaque couche porte son rôle dans son id** (`ggr-<role>-<id>`, `role_id()`), que `role_tags()`
+  sépare dans le SVG en `data-id` nu et `data-ggrole` (`profiles`, `active`, `sup`, `clust`). Un
+  graphique imprimé sans `ggi()` (un `dsvg` comme `click_plan()`) garde le préfixe : le retirer.
 - **Les couleurs** ont été choisies par le maintainer à l'écran (`#976c00`, puis `#c19101`, trop
   sombres ou ternes, ont été écartés) : ne pas les recalculer, les demander.
 - **La durée** : 0,6 s, choisie à l'essai (0,9 s est la valeur « classique » ; en dessous de 0,6 s,
@@ -59,6 +64,63 @@ Le reste — les données des bulles, leurs tableaux — se fabrique en R, dans 
   Quarto) y impose ses règles sur `b`, `table`, `td` ; les annuler dans le `<style>` du widget.
 - **Le poids** : chaque bulle est portée par chaque élément de son id (boîte ET texte), en attribut
   `title` ; un tableau omet ses balises de fin (`<tr><td>a<td>b`), ce que le html permet.
+
+## Les boutons qui masquent un rôle
+
+`toggles_js()` (`R/render.R`) ajoute notre propre barre, en haut à gauche du panneau : un bouton par
+rôle dessiné, aucun pour un seul (`ggi(toggles = FALSE)` l'enlève). Un clic pose la classe
+`ggoff-<role>` sur le svg, et une règle par rôle (`role_tags()`) masque ses éléments. L'aspect
+(`toggles_css()`, une feuille ajoutée une fois à la page) est celui des cibles de `webex.css` :
+montré = or comme une cible choisie, masqué = bleu `#2c5d8f` en pointillés, contour qui pulse au
+survol ; la feuille entre dans une chaîne JavaScript entre apostrophes : aucun guillemet dedans.
+- **Le plein écran de ggiraph déplace le svg** dans une fenêtre ajoutée au `body` (ce n'est pas
+  l'API Fullscreen). Un `MutationObserver` sur la boîte d'origine fait suivre la barre, et sa
+  place se lit en pixels par `svg.getScreenCTM()` (la fenêtre centre le svg avec des marges).
+- **`display:none`, jamais `visibility`** : ggiraph donne `pointer-events: all` à tout élément qui a
+  un id, qui attrape le pointeur à travers `visibility:hidden` — un élément caché s'allumerait et
+  montrerait sa bulle.
+- **Hors de la barre de ggiraph**, dont les internes changent d'une version à l'autre.
+- **Dans la boîte du svg, pas dans celle du widget** : une page enregistrée sans `fill_page()` a une
+  boîte de widget plus basse que le svg, et un bouton « en bas » tombait au milieu du graphique.
+  Sa place est lue sur le rectangle de découpe du panneau, en pourcentage, pour suivre le
+  redimensionnement ; en haut à gauche de la page, elle couvrait le titre de l'axe 2.
+- ⚠ **Les segments de ggrepel n'ont pas d'id** (ggiraph ne donne ses attributs qu'au texte et à la
+  boîte d'une étiquette), et ggrepel dessine TOUS les segments d'une couche avant ses étiquettes :
+  un segment n'est pas à côté de son étiquette. Le script rattache chaque trait plein de la suite de
+  traits sans id qui précède les étiquettes à l'étiquette de sa couleur que touche son extrémité
+  côté étiquette (celle sans pointe) ; sa pointe (la polyligne qui suit) avec lui ; les axes,
+  pointillés, jamais.
+- ⚠ **Mesurer un texte (`getBBox()`) après `document.fonts.ready`** : la police du widget est
+  embarquée et se charge après le premier rendu ; mesurée dans la police de secours, une étiquette
+  de l'ACM de sven17 manquait son segment de quelques pixels. Le soulignement attend aussi. Vérifié sur une ACM avec et sans classes, avec ellipses, une AC, une ACP : ne restent sans
+  rôle que les axes et le cadre du cercle d'ACP.
+- La sonde : compter `[data-ggrole=…]` par rôle, les `line`/`polyline` sans rôle ni id, puis cliquer
+  un bouton et lire `getComputedStyle(e).display` et `document.elementFromPoint()` au centre d'une
+  étiquette masquée.
+
+## L'interrupteur des bulles (survol / clic)
+
+Dans la même fonction (`toggles_js()`), au bout de la barre des filtres, séparé par un espace plus
+large : un bouton rond, une bulle dessinée en SVG (pas d'émoji), évidée au clic, pleine sur fond
+bleu au survol ; son `title` dit le mode et ce que fait un clic. **Le clic est le mode par défaut**
+(`ggi(tooltips =)`, `options(ggfacto.tooltips =)`), posé au chargement par le script, qui tourne
+même sans barre (`toggles = FALSE`). Au mode clic, une classe sur le
+`body` (`ggtip-click-<id du svg>`) cache la bulle de ggiraph par `visibility` (son fondu joue sur
+l'opacité, qu'on ne touche pas) ; un clic sur un élément ajoute `ggtip-open-<id>`, retirée dès que
+le pointeur quitte l'élément. La seule prise sur ggiraph est la classe `tooltip_<id du svg>`.
+- ⚠ **ggiraph efface sa bulle au `pointerdown`** (le début de tout clic) : au mode clic, un écouteur
+  en capture sur le `document` arrête le `pointerdown` destiné au graphique.
+- ⚠ **Vérifier avec de vrais événements de souris** : un `MouseEvent` simulé par script n'atteint
+  pas les écouteurs de ggiraph (pointer events). `puppeteer-core` sur `/usr/bin/chromium`
+  (`npm install puppeteer-core` dans le scratchpad), `page.mouse.move()` / `click()`, puis l'état
+  de la bulle (`visibility`, `opacity`) échantillonné toutes les 100 ms.
+
+## Un contour nul : ggiraph ne l'écrit pas
+
+Le périphérique de ggiraph n'écrit aucun `stroke-width` pour un contour de 0 (mesuré : il l'écrit à
+1), et le SVG vaut alors 1 : les points d'une classe (`stroke = 0`) prenaient un contour que l'image
+(svglite, `stroke-width: 0.00`) n'a pas, plus vifs. `zero_strokes()` rend le 0 ; la css de survol
+d'un point lui donne `stroke-width:1px`, sans quoi il ne pulserait plus.
 
 ## Les animations CSS (tous mesurés)
 

@@ -14,6 +14,8 @@ ggi(
   name = "Plot",
   replace = FALSE,
   open = rlang::is_interactive(),
+  toggles = TRUE,
+  tooltips = getOption("ggfacto.tooltips", "click"),
   ...,
   iframe,
   pixel_width
@@ -25,9 +27,11 @@ ggi(
 \pkg{ggplot2} elements added with \code{+}. A graph that is already interactive is returned as it
 is.}
 
-\item{width}{The width in centimeters. Default to printing device's size.}
+\item{width}{The width of the page the graph is laid out on, in centimeters: 21 by default, as
+\code{\link{ggsave2}()}'s image. The widget then fills the width of its window or frame, text
+and points included, so a larger \code{width} makes them smaller on screen.}
 
-\item{height}{The height in centimeters. Default to printing device's size.}
+\item{height}{The height in centimeters. By default, the graph's own ratio of height to width.}
 
 \item{keep_ratio}{By default, the height is forced based of the relative
 size of the MCA's axes. Set to \code{FALSE} to avoid this behavior.}
@@ -45,6 +49,16 @@ with \code{\link[base:options]{options}} to change default directory.}
 \item{replace}{Replace file ? By default, number added to find a new name.}
 
 \item{open}{Should the resulting file be opened at once, in the browser ?}
+
+\item{toggles}{Show the buttons that hide and show again the active variables, the supplementary
+variables, the points of the cloud or the clusters (with their tooltips), and the button that
+switches the tooltips between click and hover?}
+
+\item{tooltips}{When a tooltip shows: \code{"click"} (the default), on a click on an element,
+while the pointer stays on it, so the graph can be read without a tooltip at every move; or
+\code{"hover"}, as soon as the pointer is on an element. Set it once for a session or a document
+with \code{options(ggfacto.tooltips = "hover")}, which \code{ggfacto(interactive = TRUE)} follows
+too. The button of the graph switches it.}
 
 \item{...}{Additional arguments to pass to \code{\link[ggiraph:girafe]{girafe}} and
 \code{\link[ggiraph:dsvg]{dsvg}}. The widget embeds the Liberation Sans font alone;

@@ -511,7 +511,7 @@ ggca <- function(res.ca, axes = c(1,2), show_sup = TRUE, xlim, ylim, out_lims_mo
                  type = c("points", "text", "labels"), text_repel = TRUE, uppercase = "col",
                  tooltips = c("row", "col"), rowtips_subtitle, coltips_subtitle,
                  rowcolor_numbers, colcolor_numbers, cleannames = TRUE, filter,
-                 title, text_size = 3, dist_labels = c("auto", 0.12), right_margin = 0,
+                 title, text_size = 3.5, dist_labels = c("auto", 0.12), right_margin = 0,
                  size_scale_max = NULL, use_theme = TRUE,
                  clust, color_groups = "^.{0}", clust_color_groups = "^.+$",
                  keep_levels, discard_levels, axes_names = NULL, axes_reverse = NULL,
