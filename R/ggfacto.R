@@ -73,6 +73,8 @@
 #' \code{"none"} for none. A variable is joined when it is an ordered factor: make it one with
 #' \code{dplyr::mutate(data, dplyr::across(c(AGE, DIPLOMA), as.ordered))}, or remove the class with
 #' \code{factor(x, ordered = FALSE)}.
+#' @param seed The seed of the names' layout: a graph is always laid out the same. When names
+#' still overlap, or lie far from their points, try another one (\code{seed = 2}, \code{3}...).
 #' @param interactive Set to \code{TRUE} to get the interactive graph at once, as
 #' \code{\link{ggi}} makes it. By default, a \pkg{ggplot2} graph, to which elements can be added
 #' with `+`, before passing it to \code{\link{ggi}}.
@@ -119,7 +121,8 @@
 ggfacto <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse = NULL, type,
                     profiles = TRUE, active_tables, ellipses = NULL, title, xlim, ylim,
                     text_size = 3.5, size_scale_max = NULL, lang = NULL,
-                    ordered_path = c("sup", "all", "none"), interactive = FALSE, ...) {
+                    ordered_path = c("sup", "all", "none"), seed = 1,
+                    interactive = FALSE, ...) {
   UseMethod("ggfacto")
 }
 
@@ -129,13 +132,14 @@ ggfacto.MCA <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse
                         type = "text", profiles = TRUE, active_tables = c("active", "sup"),
                         ellipses = NULL, title, xlim, ylim, text_size = 3.5,
                         size_scale_max = NULL, lang = NULL,
-                        ordered_path = c("sup", "all", "none"), interactive = FALSE, ...) {
+                        ordered_path = c("sup", "all", "none"), seed = 1,
+                        interactive = FALSE, ...) {
   graph_out(ggmca(res, data, sup_vars = {{ sup_vars }}, clust = {{ clust }},
                   active_tables = active_tables, axes = axes, axes_reverse = axes_reverse,
                   type = type, profiles = profiles, ellipses = ellipses, title = title,
                   xlim = xlim, ylim = ylim, text_size = text_size,
                   size_scale_max = size_scale_max, lang = lang, ordered_path = ordered_path,
-                  ...),
+                  seed = seed, ...),
             interactive, ...names())
 }
 
@@ -148,7 +152,8 @@ ggfacto.speMCA <- ggfacto.MCA
 ggfacto.CA <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse = NULL,
                        type = "points", profiles, active_tables, ellipses = NULL,
                        title, xlim, ylim, text_size = 3.5, size_scale_max = NULL, lang = NULL,
-                       ordered_path = c("sup", "all", "none"), interactive = FALSE, ...) {
+                       ordered_path = c("sup", "all", "none"), seed = 1,
+                       interactive = FALSE, ...) {
   refuse <- function(given, why) if (given) stop(why, call. = FALSE)
   refuse(!missing(data), str_c(
     "A correspondence analysis reads its table, not the data frame: ggfacto(res) is enough."))
@@ -163,7 +168,7 @@ ggfacto.CA <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse 
   graph_out(ggca(res, axes = axes, axes_reverse = axes_reverse, type = type, clust = {{ clust }},
                  title = title, xlim = xlim, ylim = ylim, text_size = text_size,
                  size_scale_max = size_scale_max, lang = lang, ordered_path = ordered_path,
-                 ...),
+                 seed = seed, ...),
             interactive, ...names())
 }
 
@@ -172,7 +177,8 @@ ggfacto.CA <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse 
 ggfacto.PCA <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse = NULL,
                         type = "text", profiles = TRUE, active_tables, ellipses = NULL,
                         title, xlim, ylim, text_size = 3.5, size_scale_max = NULL, lang = NULL,
-                        ordered_path = c("sup", "all", "none"), interactive = FALSE, ...) {
+                        ordered_path = c("sup", "all", "none"), seed = 1,
+                        interactive = FALSE, ...) {
   if (!missing(active_tables)) stop(
     "`active_tables` is for a multiple correspondence analysis: a supplementary level of a ",
     "principal component analysis shows the means of the active variables.", call. = FALSE)
@@ -182,14 +188,14 @@ ggfacto.PCA <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse
   if (missing(sup_vars) && missing(clust) && isFALSE(profiles) && is.null(ellipses)) {
     return(graph_out(ggpca_cor_circle(res, axes = axes, axes_reverse = axes_reverse,
                                       title = title, xlim = xlim, ylim = ylim,
-                                      text_size = text_size, lang = lang, ...),
+                                      text_size = text_size, lang = lang, seed = seed, ...),
                      interactive, ...names()))
   }
   graph_out(ggpca(res, data, sup_vars = {{ sup_vars }}, clust = {{ clust }}, axes = axes,
                   axes_reverse = axes_reverse, type = type, profiles = profiles,
                   ellipses = ellipses, title = title, xlim = xlim, ylim = ylim,
                   text_size = text_size, size_scale_max = size_scale_max, lang = lang,
-                  ordered_path = ordered_path, ...),
+                  ordered_path = ordered_path, seed = seed, ...),
             interactive, ...names())
 }
 
@@ -198,7 +204,8 @@ ggfacto.PCA <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse
 ggfacto.default <- function(res, data, sup_vars, clust, axes = c(1, 2), axes_reverse = NULL,
                             type, profiles, active_tables, ellipses = NULL, title, xlim, ylim,
                             text_size = 3.5, size_scale_max = NULL, lang = NULL,
-                            ordered_path = c("sup", "all", "none"), interactive = FALSE, ...) {
+                            ordered_path = c("sup", "all", "none"), seed = 1,
+                            interactive = FALSE, ...) {
   stop("ggfacto() draws a multiple correspondence, correspondence or principal component ",
        "analysis, made with multiple_correspondence_analysis(), correspondence_analysis() or ",
        "principal_component_analysis().", call. = FALSE)

@@ -338,6 +338,8 @@ ca_plot_data <- function(res.ca, tooltips, cleannames, color_groups, clust, clus
 
     vars_data <- vars_rows(lv$vars, lv$lvs, lv$role, wcount = lv$wcount, coord = coord,
                            contrib = contrib, lv_rank = lv$lv_rank)
+    # the margin of each level: suggest_lims() judges the rows' cloud and the columns' apart
+    vars_data$side <- lv$side
     vars_data$color_group <- assign_color_groups(
       lv$vars, lv$raw, c(rows$vars, cols$vars, clust_name), color_groups,
       if (!is.null(cl)) clust_name else character(), clust_color_groups)
@@ -437,11 +439,14 @@ ca_clusters <- function(clust, lv) {
 #' @param show_sup Set to \code{FALSE} to leave the supplementary rows and columns out.
 #' @param xlim,ylim Horizontal and vertical axes limits, as double vectors of length 2.
 #' @param out_lims_move When \code{TRUE}, the levels outside \code{xlim} or \code{ylim} are moved
-#' to the edges of the graph rather than left out.
+#' to the edges of the graph rather than left out, each with an arrow pointing to where it really
+#' lies. \code{\link{suggest_lims}} proposes the limits.
 #' @param type How the levels are printed: \code{"points"} (coloured points with their names),
 #' \code{"text"} (coloured names) or \code{"labels"} (coloured labels).
 #' @param text_repel By default, labels are moved so that they do not overlap. Set to
 #' \code{FALSE} to print each label exactly at its point.
+#' @param seed The seed of the names' layout: a graph is always laid out the same. When names
+#' still overlap, or lie far from their points, try another one (\code{seed = 2}, \code{3}...).
 #' @param uppercase Print the levels of the column variables (\code{"col"}, the default), of the row
 #' variables (\code{"row"}), of both or none (\code{NULL}) in uppercase.
 #' @param tooltips The tooltips to build: \code{"row"} for the profiles of the row levels,
@@ -518,7 +523,7 @@ ggca <- function(res.ca, axes = c(1,2), show_sup = TRUE, xlim, ylim, out_lims_mo
                  actives_in_bold = TRUE, sup_in_italic = TRUE, shift_colors = 0,
                  colornames_recode, scale_color_light = material_colors_light(),
                  scale_color_dark = material_colors_dark(), get_data = FALSE, proj = NULL,
-                 lang = NULL, ordered_path = c("sup", "all", "none")) {
+                 lang = NULL, ordered_path = c("sup", "all", "none"), seed = 1) {
   # The former arguments keep their places; each says once what replaces it.
   if (!missing(rowtips_subtitle) || !missing(coltips_subtitle)) deprecated_notice(
     "ggca::tips_subtitle", str_c("ggca(rowtips_subtitle =, coltips_subtitle =) are deprecated: ",
@@ -553,5 +558,5 @@ ggca <- function(res.ca, axes = c(1,2), show_sup = TRUE, xlim, ylim, out_lims_mo
              scale_color_light = scale_color_light, scale_color_dark = scale_color_dark,
              text_size = text_size, size_scale_max = size_scale_max, dist_labels = dist_labels,
              right_margin = right_margin, use_theme = use_theme, get_data = get_data,
-             proj = proj, ordered_path = ordered_path)
+             proj = proj, ordered_path = ordered_path, seed = seed)
 }

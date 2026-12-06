@@ -43,7 +43,8 @@ ggca(
   get_data = FALSE,
   proj = NULL,
   lang = NULL,
-  ordered_path = c("sup", "all", "none")
+  ordered_path = c("sup", "all", "none"),
+  seed = 1
 )
 }
 \arguments{
@@ -57,7 +58,8 @@ ggca(
 \item{xlim, ylim}{Horizontal and vertical axes limits, as double vectors of length 2.}
 
 \item{out_lims_move}{When \code{TRUE}, the levels outside \code{xlim} or \code{ylim} are moved
-to the edges of the graph rather than left out.}
+to the edges of the graph rather than left out, each with an arrow pointing to where it really
+lies. \code{\link{suggest_lims}} proposes the limits.}
 
 \item{type}{How the levels are printed: \code{"points"} (coloured points with their names),
 \code{"text"} (coloured names) or \code{"labels"} (coloured labels).}
@@ -137,6 +139,9 @@ dotted line in the variable's colour, to see whether it keeps its order along an
 \code{factor(x, ordered = FALSE)}.
 In a correspondence analysis, only the row variables can be joined: \pkg{tabxplor} keeps
 whether a row variable is ordered, and nothing of a column variable's class.}
+
+\item{seed}{The seed of the names' layout: a graph is always laid out the same. When names
+still overlap, or lie far from their points, try another one (\code{seed = 2}, \code{3}...).}
 }
 \value{
 A \code{\link[ggplot2:ggplot]{ggplot}} object, to which elements can be added with

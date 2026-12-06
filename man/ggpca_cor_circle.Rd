@@ -15,7 +15,8 @@ ggpca_cor_circle(
   axes_reverse = NULL,
   title,
   xlim,
-  ylim
+  ylim,
+  seed = 1
 )
 }
 \arguments{
@@ -42,6 +43,9 @@ By default, the axes turned by \code{\link{reverse_axes}} on the analysis; `FALS
 \item{title}{The title of the graph.}
 
 \item{xlim, ylim}{Horizontal and vertical limits, as numeric vectors of length 2.}
+
+\item{seed}{The seed of the names' layout: a graph is always laid out the same. When names
+still overlap, try another one (\code{seed = 2}, \code{3}...).}
 }
 \value{
 A \code{\link[ggplot2]{ggplot}}, or an html widget with `interactive = TRUE`.

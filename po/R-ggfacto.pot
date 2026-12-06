@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: ggfacto 0.5.1\n"
-"POT-Creation-Date: 2026-12-05 22:46+0100\n"
+"POT-Creation-Date: 2026-12-06 10:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -209,16 +209,16 @@ msgstr ""
 msgid "NA: missing values, placed at the mean of their variable"
 msgstr ""
 
-#: mca-data.R:489 pca.R:348
+#: mca-data.R:490 pca.R:348
 msgid "Active variables:"
 msgstr ""
 
-#: mca-data.R:490
+#: mca-data.R:491
 #, c-format
 msgid "Distribution by %s:"
 msgstr ""
 
-#: mca-data.R:553 mca-data.R:559
+#: mca-data.R:554 mca-data.R:560
 #, c-format
 msgid "Answer profile n°%s"
 msgstr ""
@@ -263,41 +263,94 @@ msgstr ""
 msgid "missing: %s (%s%%), placed at the mean"
 msgstr ""
 
+#: plot-lims.R:175
+#, c-format
+msgid "Axes %d and %d: every point fits in the frame of the active levels."
+msgstr ""
+
+#: plot-lims.R:179
+#, c-format
+msgid "Axes %d and %d: frame proposed, xlim = %s, ylim = %s."
+msgstr ""
+
+#: plot-lims.R:182
+msgid ""
+"a rare active level, standing alone: it may make the axis by itself. Merge "
+"it or make it supplementary, then redo the analysis."
+msgstr ""
+
+#: plot-lims.R:183
+msgid ""
+"an active level standing alone, which makes much of the axis: the axis may "
+"be this level's. Review the active variables before reading it."
+msgstr ""
+
+#: plot-lims.R:184
+msgid ""
+"an active level standing alone: if the analysis keeps it, frame the graph on "
+"the others."
+msgstr ""
+
+#: plot-lims.R:185
+msgid ""
+"a supplementary level far from the active ones: frame the graph on the "
+"active levels."
+msgstr ""
+
+#: plot-lims.R:186
+msgid ""
+"a cluster far from the active levels: frame the graph on the active levels."
+msgstr ""
+
+#: plot-lims.R:196
+#, c-format
+msgid ""
+"%d points of the cloud (%s %% of its weight) fall outside: they are not "
+"drawn."
+msgstr ""
+
+#: plot-lims.R:199
+#, c-format
+msgid ""
+"Draw it with xlim = %s, ylim = %s, out_lims_move = TRUE: each level outside "
+"sits on the edge, with an arrow pointing to where it really lies."
+msgstr ""
+
 #: plot-render.R:117 plot-render.R:118
 #, c-format
 msgid "Contrib axe %s: %s%%"
 msgstr ""
 
-#: plot-render.R:189 plot-render.R:191
+#: plot-render.R:212 plot-render.R:214
 #, c-format
 msgid "Coord axe %s: %s"
 msgstr ""
 
-#: plot-render.R:345
+#: plot-render.R:382
 msgid "Individuals"
 msgstr ""
 
-#: plot-render.R:345
+#: plot-render.R:382
 msgid "Profiles"
 msgstr ""
 
-#: plot-render.R:346
+#: plot-render.R:383
 msgid "Active variables"
 msgstr ""
 
-#: plot-render.R:347
+#: plot-render.R:384
 msgid "Supplementary variables"
 msgstr ""
 
-#: plot-render.R:348
+#: plot-render.R:385
 msgid "Clusters"
 msgstr ""
 
-#: plot-render.R:349
+#: plot-render.R:386
 msgid "Tooltips on hover: click to show them on click only."
 msgstr ""
 
-#: plot-render.R:350
+#: plot-render.R:387
 msgid "Tooltips on click: click to show them on hover."
 msgstr ""
 

@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: ggfacto 0.3.2.9001\n"
-"POT-Creation-Date: 2026-12-05 22:46+0100\n"
+"POT-Creation-Date: 2026-12-06 10:17+0100\n"
 "PO-Revision-Date: 2026-09-04 18:32+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -217,16 +217,16 @@ msgstr "contrib : sa contribution à la variance de l'axe ; un axe fait 100�
 msgid "NA: missing values, placed at the mean of their variable"
 msgstr "NA : valeurs manquantes, placées à la moyenne de leur variable"
 
-#: mca-data.R:489 pca.R:348
+#: mca-data.R:490 pca.R:348
 msgid "Active variables:"
 msgstr "Variables actives :"
 
-#: mca-data.R:490
+#: mca-data.R:491
 #, c-format
 msgid "Distribution by %s:"
 msgstr "Répartition par %s :"
 
-#: mca-data.R:553 mca-data.R:559
+#: mca-data.R:554 mca-data.R:560
 #, c-format
 msgid "Answer profile n°%s"
 msgstr "Profil de réponses n°%s"
@@ -271,41 +271,108 @@ msgstr "Individu n°%s"
 msgid "missing: %s (%s%%), placed at the mean"
 msgstr "valeurs manquantes : %s (%s %%), placées à la moyenne"
 
+#: plot-lims.R:175
+#, c-format
+msgid "Axes %d and %d: every point fits in the frame of the active levels."
+msgstr "Axes %d et %d : tous les points tiennent dans le cadre des modalités actives."
+
+#: plot-lims.R:179
+#, c-format
+msgid "Axes %d and %d: frame proposed, xlim = %s, ylim = %s."
+msgstr "Axes %d et %d : cadre proposé, xlim = %s, ylim = %s."
+
+#: plot-lims.R:182
+msgid ""
+"a rare active level, standing alone: it may make the axis by itself. Merge "
+"it or make it supplementary, then redo the analysis."
+msgstr ""
+"une modalité active rare, isolée : elle peut faire l'axe à elle seule. La "
+"regrouper ou la passer en supplémentaire, puis refaire l'analyse."
+
+#: plot-lims.R:183
+msgid ""
+"an active level standing alone, which makes much of the axis: the axis may "
+"be this level's. Review the active variables before reading it."
+msgstr ""
+"une modalité active isolée, qui fait une grande part de l'axe : l'axe est "
+"peut-être le sien. Revoir les variables actives avant de le lire."
+
+#: plot-lims.R:184
+msgid ""
+"an active level standing alone: if the analysis keeps it, frame the graph on "
+"the others."
+msgstr ""
+"une modalité active isolée : si l'analyse la garde, cadrer le graphique sur "
+"les autres."
+
+#: plot-lims.R:185
+msgid ""
+"a supplementary level far from the active ones: frame the graph on the "
+"active levels."
+msgstr ""
+"une modalité supplémentaire loin des modalités actives : cadrer le graphique "
+"sur les modalités actives."
+
+#: plot-lims.R:186
+msgid ""
+"a cluster far from the active levels: frame the graph on the active levels."
+msgstr ""
+"une classe loin des modalités actives : cadrer le graphique sur les "
+"modalités actives."
+
+#: plot-lims.R:196
+#, c-format
+msgid ""
+"%d points of the cloud (%s %% of its weight) fall outside: they are not "
+"drawn."
+msgstr ""
+"%d points du nuage (%s %% de son poids) tombent hors du cadre : ils ne sont "
+"pas dessinés."
+
+#: plot-lims.R:199
+#, c-format
+msgid ""
+"Draw it with xlim = %s, ylim = %s, out_lims_move = TRUE: each level outside "
+"sits on the edge, with an arrow pointing to where it really lies."
+msgstr ""
+"Le tracer avec xlim = %s, ylim = %s, out_lims_move = TRUE : chaque modalité "
+"hors du cadre est posée sur son bord, avec une flèche vers sa vraie place."
+
 #: plot-render.R:117 plot-render.R:118
 #, c-format
 msgid "Contrib axe %s: %s%%"
 msgstr "Contrib axe %s : %s %%"
 
-#: plot-render.R:189 plot-render.R:191
+#: plot-render.R:212 plot-render.R:214
 #, c-format
 msgid "Coord axe %s: %s"
 msgstr "Coord axe %s : %s"
 
-#: plot-render.R:345
+#: plot-render.R:382
 msgid "Individuals"
 msgstr "Individus"
 
-#: plot-render.R:345
+#: plot-render.R:382
 msgid "Profiles"
 msgstr "Profils"
 
-#: plot-render.R:346
+#: plot-render.R:383
 msgid "Active variables"
 msgstr "Variables actives"
 
-#: plot-render.R:347
+#: plot-render.R:384
 msgid "Supplementary variables"
 msgstr "Variables supplémentaires"
 
-#: plot-render.R:348
+#: plot-render.R:385
 msgid "Clusters"
 msgstr "Classes"
 
-#: plot-render.R:349
+#: plot-render.R:386
 msgid "Tooltips on hover: click to show them on click only."
 msgstr "Bulles au survol à la souris : cliquer pour ne les montrer qu'au clic."
 
-#: plot-render.R:350
+#: plot-render.R:387
 msgid "Tooltips on click: click to show them on hover."
 msgstr "Bulles au clic : cliquer pour les montrer au survol à la souris."
 

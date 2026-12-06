@@ -9,6 +9,9 @@
 * `hierarchical_clust()` names unnamed clusters `"Cluster 1"`, `"Cluster 2"`, ... (`"Classe 1"` in French). `clust_tab()` translates its population row, and its columns are those of `tab()`: `row_var`, `levels`, the clusters under the name of their variable, `Total` (formerly `variables`, `lvs`, `Ensemble`).
 * Under `options(tabxplor.print = "md")`, an interpretation table prints as in html: its columns in words, no variable header over them.
 * `ggsave2()` keeps a directory whose path holds a dot, takes the extension written in `name`, and opens the file in the system's viewer.
+* The names of a graph's categories no longer overlap across roles: a correspondence analysis's supplementary names avoid its active ones. Names are laid out the same at every run; `seed` tries another layout.
+* `out_lims_move = TRUE` draws, from the edge of the frame, an arrow pointing to where a moved category really lies; its label stays inside the frame.
+* New `suggest_lims()`: the limits that keep a graph readable, and what falls outside them — a rare active category that may make an axis alone, or a far supplementary category, cluster or point of the cloud.
 
 # ggfacto 0.5.0
 

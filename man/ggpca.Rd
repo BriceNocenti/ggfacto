@@ -42,7 +42,8 @@ ggpca(
   get_data = FALSE,
   lang = NULL,
   variables = TRUE,
-  ordered_path = c("sup", "all", "none")
+  ordered_path = c("sup", "all", "none"),
+  seed = 1
 )
 }
 \arguments{
@@ -129,7 +130,8 @@ the individuals of each category. Every individual counts, whether or not
 as double vectors of length 2.}
 
 \item{out_lims_move}{When \code{TRUE}, the levels out of \code{xlim} or
-\code{ylim} are not removed, but moved to the edges of the graph.}
+\code{ylim} are not removed, but moved to the edges of the graph, each with an arrow pointing
+to where it really lies. \code{\link{suggest_lims}} proposes the limits.}
 
 \item{shift_colors}{Change colors of the \code{sup_vars} points.}
 
@@ -169,6 +171,9 @@ dotted line in the variable's colour, to see whether it keeps its order along an
 \code{"none"} for none. A variable is joined when it is an ordered factor: make it one with
 \code{dplyr::mutate(data, dplyr::across(c(AGE, DIPLOMA), as.ordered))}, or remove the class with
 \code{factor(x, ordered = FALSE)}.}
+
+\item{seed}{The seed of the names' layout: a graph is always laid out the same. When names
+still overlap, or lie far from their points, try another one (\code{seed = 2}, \code{3}...).}
 }
 \value{
 A \code{\link[ggplot2:ggplot]{ggplot}} object, to which elements can be added with

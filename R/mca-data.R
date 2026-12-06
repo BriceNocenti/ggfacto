@@ -198,8 +198,11 @@ mca_ingress <- function(expr, env, data, active_vars, wt, excl, ncp, graph, filt
 #' @param text_repel By default, labels are moved so that they do not overlap, with
 #'  \code{ggrepel::\link[ggrepel]{geom_text_repel}}. Set to \code{FALSE} to print each label
 #'  exactly at its point, which is faster to draw.
+#' @param seed The seed of the names' layout: a graph is always laid out the same. When names
+#'  still overlap, or lie far from their points, try another one (\code{seed = 2}, \code{3}...).
 #' @param out_lims_move When \code{TRUE}, the levels out of \code{xlim} or
-#'  \code{ylim} are not removed, but moved to the edges of the graph.
+#'  \code{ylim} are not removed, but moved to the edges of the graph, each with an arrow pointing
+#'  to where it really lies. \code{\link{suggest_lims}} proposes the limits.
 #' @param title The title of the graph.
 #' @param type Determines the way \code{sup_vars} are printed.
 #'    \itemize{
@@ -342,7 +345,7 @@ ggmca <-
            scale_color_dark  = material_colors_dark(),
            text_size = 3.5, size_scale_max = NULL, dist_labels = c("auto", 0.04),
            right_margin = 0, use_theme = TRUE, get_data = FALSE, proj = NULL, lang = NULL,
-           ordered_path = c("sup", "all", "none"), dat, cah, cah_color_groups
+           ordered_path = c("sup", "all", "none"), seed = 1, dat, cah, cah_color_groups
   ) {
     # Renamed in 0.4.0; they sit last so no positional call can reach them.
     if (!missing(dat) && missing(data)) data <- renamed_arg(dat, "dat", "data", "ggmca")
@@ -378,7 +381,7 @@ ggmca <-
                text_size = text_size, size_scale_max = size_scale_max,
                dist_labels = dist_labels, right_margin = right_margin,
                use_theme = use_theme, get_data = get_data, proj = proj,
-               ordered_path = ordered_path
+               ordered_path = ordered_path, seed = seed
     )
   }
 

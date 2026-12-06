@@ -14,8 +14,15 @@
 #   - `proj` draws the projections of named levels for good, under their names; nothing is drawn
 #     at hover but the tooltip (projection_layers()). `ordered_path` joins the levels of an ordered
 #     factor in their order (`lv_rank`), dotted, under the labels (ordered_paths()).
+#   - `out_lims_move` sets a level outside the limits on the frame's edge, keeps its true place
+#     (`x_true`, `y_true`, `moved`), draws an arrow towards it and justifies its name inward
+#     (moved_arrows()); suggest_lims() (R/plot-lims.R) proposes the limits.
 #   - The graph leaves through as_ggfacto_plot() (R/render.R): a real ggplot, its class and its
 #     render hints as attributes, the names of ggi()'s buttons among them.
+#   - Every level's name is ONE ggrepel layer, whatever its role or placement (level_labels()):
+#     ggrepel repels within a layer only. The clusters' boxes stay a layer of their own. Every
+#     ggrepel layer is seeded and bounded by iterations (repel_params()), so a graph is laid out
+#     the same on every machine, and `seed` tries another layout.
 #   - Every hover id is drawn with its layer's role (role_id()), which ggi() turns into an attribute
 #     of its own: the buttons hide a role, and a cluster's id is shared across roles.
 #   - This file must keep sorting AFTER mca-data.R in the C locale: `@describeIn ggmca` names the
@@ -42,7 +49,7 @@ ggmca_plot <- function(plot_data,
                        scale_color_dark  = material_colors_dark(),
                        text_size = 3.5, size_scale_max = NULL, dist_labels = c("auto", 0.04),
                        right_margin = 0, use_theme = TRUE, get_data = FALSE, proj = NULL,
-                       ordered_path = c("sup", "all", "none"), data) {
+                       ordered_path = c("sup", "all", "none"), seed = 1, data) {
   # `data` was renamed `plot_data` in 0.4.0, freeing `data` for the microdata across the ggmca_*
   # family; it sits last so no positional call can reach it.
   if (!missing(data) && missing(plot_data)) {
@@ -122,6 +129,9 @@ ggmca_plot <- function(plot_data,
                  "text", tidyselect::everything(), sep = "\n", na.rm = TRUE)$text
   vars_data$interactive_text <- ggiraph_text(vars_data$interactive_text)
   vars_data <- dplyr::select(vars_data, -"begin_text", -tidyselect::starts_with("contrib"))
+  # the contributions to the two axes drawn travel with the levels: suggest_lims() reads them
+  vars_data$ctr_x <- if (is.null(c1)) NA_real_ else c1
+  vars_data$ctr_y <- if (is.null(c2)) NA_real_ else c2
 
   # Colours: one key per colour group, the levels of the first sup var each their own under
   # ellipses and facets; the points of the cloud keep their cluster's key.
@@ -174,8 +184,28 @@ ggmca_plot <- function(plot_data,
 
   # Levels outside the limits are dropped, or moved to the edges with out_lims_move; points of the
   # cloud are always dropped.
+  # DESIGN: a moved level keeps where it really lies (`x_true`, `y_true`) and says it was moved:
+  #   the arrow points there, and a reader of the graph's data (formations_stat's click_plan())
+  #   answers on the true coordinates, never on the frame's.
+  moving <- isTRUE(out_lims_move) && (length(xlim) == 2 || length(ylim) == 2)
+  if (moving) {
+    vars_data$x_true <- vars_data[[d1]]
+    vars_data$y_true <- vars_data[[d2]]
+  }
   vars_data <- limit_rows(vars_data, d1, xlim, out_lims_move)
   vars_data <- limit_rows(vars_data, d2, ylim, out_lims_move)
+  if (moving) {
+    vars_data$moved <- (vars_data$x_true != vars_data[[d1]] |
+                          vars_data$y_true != vars_data[[d2]]) %in% TRUE
+    # a moved level's name stays inside the frame, its arrow pointing out: the text ends on the
+    #   right edge, starts on the left one, hangs from the top one, stands on the bottom one
+    right <- (vars_data$x_true > vars_data[[d1]]) %in% TRUE
+    left  <- (vars_data$x_true < vars_data[[d1]]) %in% TRUE
+    vars_data$lab_hjust <- dplyr::case_when(right ~ 1, left ~ 0, TRUE ~ NA_real_)
+    vars_data$lab_vjust <- dplyr::case_when(
+      (vars_data$y_true > vars_data[[d2]]) %in% TRUE ~ 1,
+      (vars_data$y_true < vars_data[[d2]]) %in% TRUE ~ 0, TRUE ~ 0.5)
+  }
 
   # The points of the cloud: an answer profile of an MCA, an individual of a PCA.
   profiles <- NULL
@@ -240,6 +270,12 @@ ggmca_plot <- function(plot_data,
 
   mean_point_data  <- vars_data[vars_data$role == "central", ]
   vars_data        <- vars_data[vars_data$role != "central", ]
+  frame_span <- c(
+    diff(range(c(xlim, vars_data[[d1]], if (!is.null(profiles)) pc[[d1]], vd[[d1]], circle),
+               na.rm = TRUE)),
+    diff(range(c(ylim, vars_data[[d2]], if (!is.null(profiles)) pc[[d2]], vd[[d2]], circle),
+               na.rm = TRUE)))
+  mv <- moved_arrows(vars_data, dim1, dim2, frame_span, dark = type == "points")
   pl <- projection_layers(vars_data, proj, d1, d2, text_size, lg)
   ord_layer <- ordered_paths(vars_data, ordered_path, dim1, dim2)
   # the central cross has a hover id of its own, so it pulses when hovered, as every mark does
@@ -267,19 +303,23 @@ ggmca_plot <- function(plot_data,
     profiles_coord = if (!is.null(profiles)) pc,
     ordered_coord = if (!is.null(ord_layer)) ord_layer$data,
     ellipses_coord = if (!is.null(ellipses_layer)) ellipses_coord,
-    vectors_coord = vd, projections_coord = pl$data, graph_theme_acm = graph_theme_acm
+    vectors_coord = vd, projections_coord = pl$data, moved_coord = mv$data,
+    graph_theme_acm = graph_theme_acm
   ))
   vl <- if (!is.null(vec)) vector_layers(vd, radius, dim1, dim2, isTRUE(vec$proj), text_size,
-                                         biplot = !is.null(vec$cloud))
+                                         biplot = !is.null(vec$cloud), seed = seed)
 
   labels <- function(d, label = FALSE, ...) {
-    level_labels(d, dim1, dim2, label = label, repel = text_repel, text_size = text_size, ...)
+    level_labels(d, dim1, dim2, label = label, repel = text_repel, text_size = text_size,
+                 seed = seed, ...)
   }
   neutral  <- vars_data[is.na(vars_data$color_group) & vars_data$role != "clust", ]
   coloured <- vars_data[!is.na(vars_data$color_group) & vars_data$role != "clust", ]
   clusters <- vars_data[vars_data$role == "clust", ]
   # DESIGN: a hovered cluster's box thickens its gold border -- a css of its own (ggiraph's
-  #   `hover_css`), for its box alone (hover_css(area =)).
+  #   `hover_css`), for its box alone (hover_css(area =)). Its own layer, then: the clusters'
+  #   boxes are not repelled from the levels' names.
+  clusters$face <- boxed_face(clusters$face)
   clust_labels <- if (nrow(clusters) != 0) {
     labels(clusters, label = TRUE, fill = grDevices::rgb(1, 1, 1, alpha = 0.9),
            hover_css = hover_css(area = "stroke-width:2.5px;"))
@@ -288,23 +328,38 @@ ggmca_plot <- function(plot_data,
   css_hover <- NULL
   plot_output <- if (type == "text") {
     ggplot2::ggplot() + graph_theme_acm + vl$circle + profiles + ellipses_layer + ord_layer +
-      vl$arrows + pl$layers + labels(vars_data[vars_data$role != "clust", ]) + clust_labels +
+      mv$layer + vl$arrows + pl$layers + labels(vars_data[vars_data$role != "clust", ]) +
+      clust_labels +
       vl$labels + mean_point_graph
 
   } else if (type == "points") {
+    # DESIGN: the names of the points and the levels drawn without one (a CA's supplementary
+    #   levels, an MCA's active ones) are ONE layer, so they repel each other (level_labels()): a
+    #   name starts right of its point, the others are centred on theirs, and every label avoids
+    #   the drawn points, each at the size the size scale gives it (scale_size_area()).
     names_data <- coloured
     names_data$color_group <- paste0("names_", names_data$color_group)
+    # names start right of their point, but a level moved on the right edge ends left of it
+    moved_right <- if (!"lab_hjust" %in% names(names_data)) rep(FALSE, nrow(names_data)) else
+      names_data$lab_hjust %in% 1
+    names_data$lab_hjust <- ifelse(moved_right, 1, 0)
+    if (!"lab_vjust" %in% names(names_data)) names_data$lab_vjust <- 0.5
+    names_data$nudge <- ifelse(moved_right, -dist_labels, dist_labels)
+    size_top <- if (nrow(names_data) != 0) {
+      max(c(names_data$wcount, if (!is.null(profiles)) pc$wcount), na.rm = TRUE)
+    }
+    names_data$point_size <- size_scale_max * sqrt(names_data$wcount / size_top)
+    names_data$seg_alpha  <- 0.2
+    names_data$face       <- "plain"
+    neutral$color_group <- as.character(neutral$color_group)
+    neutral$nudge       <- rep(0, nrow(neutral))
+    neutral$point_size  <- rep(0, nrow(neutral))
+    neutral$seg_alpha   <- rep(0.6, nrow(neutral))
+    named <- dplyr::bind_rows(neutral, names_data)
     ggplot2::ggplot() + graph_theme_acm + vl$circle + profiles + ellipses_layer + ord_layer +
-      vl$arrows + pl$layers + labels(neutral, colour = "black", alpha = 0.8) +
+      mv$layer + vl$arrows + pl$layers +
+      (if (nrow(named) != 0) labels(named)) +
       (if (nrow(coloured) != 0) list(
-        ggiraph::geom_text_repel_interactive(
-          data = names_data,
-          ggplot2::aes(x = !!dim1, y = !!dim2, label = .data$lvs, colour = .data$color_group,
-                       tooltip = .data$interactive_text,
-                       data_id = role_id(.data$role, .data$id)),
-          size = text_size, hjust = "left", segment.alpha = 0.2, direction = "both",
-          nudge_x = dist_labels, point.padding = 0.25, na.rm = TRUE, fontface = "plain",
-          inherit.aes = FALSE),
         ggiraph::geom_point_interactive(
           data = coloured,
           ggplot2::aes(x = !!dim1, y = !!dim2, size = .data$wcount, colour = .data$color_group,
@@ -315,9 +370,17 @@ ggmca_plot <- function(plot_data,
       clust_labels + vl$labels + mean_point_graph
 
   } else if (type == "labels") {
+    # the coloured levels in boxes, the others bare -- one layer, as in "points"
+    boxed_and_bare <- function() {
+      d <- dplyr::bind_rows(
+        dplyr::mutate(neutral, color_group = as.character(.data$color_group),
+                      box_fill = NA_character_, box_lwd = 0),
+        dplyr::mutate(coloured, color_group = as.character(.data$color_group),
+                      face = boxed_face(.data$face), box_fill = "white", box_lwd = 0.25))
+      if (nrow(d) != 0) labels(d, label = TRUE)
+    }
     ggplot2::ggplot() + graph_theme_acm + vl$circle + profiles + ellipses_layer + ord_layer +
-      vl$arrows + pl$layers + labels(neutral, colour = "black") +
-      (if (nrow(coloured) != 0) labels(coloured, label = TRUE)) +
+      mv$layer + vl$arrows + pl$layers + boxed_and_bare() +
       clust_labels + vl$labels + mean_point_graph
 
   } else {
@@ -402,7 +465,7 @@ projection_layers <- function(vars_data, proj, d1, d2, text_size, lg) {
 # inside it, with inward ticks: the axes' values are the individuals'.
 #' @keywords internal
 #' @noRd
-vector_layers <- function(vd, radius, dim1, dim2, proj, text_size, biplot = FALSE) {
+vector_layers <- function(vd, radius, dim1, dim2, proj, text_size, biplot = FALSE, seed = 1) {
   ink  <- "#34515e"
   x    <- vd[[rlang::as_name(dim1)]]
   y    <- vd[[rlang::as_name(dim2)]]
@@ -460,21 +523,23 @@ vector_layers <- function(vd, radius, dim1, dim2, proj, text_size, biplot = FALS
         arrow = ggplot2::arrow(length = ggplot2::unit(0.22, "cm"))),
       # DESIGN: the coordinates over the arrows, which would cross their boxes, and under the
       #   variables' names, drawn after (`labels`)
-      ggiraph::geom_label_repel_interactive(
+      do.call(ggiraph::geom_label_repel_interactive, c(list(
         data = projections,
-        ggplot2::aes(x = .data$x, y = .data$y, label = .data$label, data_id = !!reveal),
+        mapping = ggplot2::aes(x = .data$x, y = .data$y, label = .data$label, data_id = !!reveal),
         colour = grDevices::adjustcolor(ink, alpha.f = shown),
         fill = grDevices::adjustcolor("white", alpha.f = shown), linewidth = 0,
-        fontface = "bold", size = text_size * 0.85, na.rm = TRUE, inherit.aes = FALSE)
+        fontface = "bold", size = text_size * 0.85, na.rm = TRUE, inherit.aes = FALSE),
+        repel_params(seed)))
     ),
-    labels = ggiraph::geom_label_repel_interactive(
+    labels = do.call(ggiraph::geom_label_repel_interactive, c(list(
       data = tips,
-      ggplot2::aes(x = !!dim1, y = !!dim2, label = .data$name, tooltip = .data$interactive_text,
-                   data_id = role_id("active", .data$id)),
+      mapping = ggplot2::aes(x = !!dim1, y = !!dim2, label = .data$name,
+                             tooltip = .data$interactive_text,
+                             data_id = role_id("active", .data$id)),
       colour = ink, fill = grDevices::rgb(1, 1, 1, alpha = 0.7), linewidth = 0,
       fontface = "bold", size = text_size, hjust = "outward", direction = "y", force = 0.5,
       force_pull = 1, point.padding = 0, box.padding = 0, point.size = NA,
-      min.segment.length = 0.1, na.rm = TRUE, inherit.aes = FALSE)
+      min.segment.length = 0.1, na.rm = TRUE, inherit.aes = FALSE), repel_params(seed)))
   )
 }
 
@@ -493,16 +558,51 @@ vector_frame <- function(biplot) {
                       panel.grid.minor = ggplot2::element_line(linewidth = 0.2, colour = "grey93")))
 }
 
-# The text or label layer of some levels, repelled or at their points, their colour from their
-# group unless a fixed one is given.
+# The settings every ggrepel layer of the renderer shares.
+# DESIGN: bounded by iterations, not by time, and seeded: the same graph is laid out the same on
+#   every machine, and `seed` is the one thing to change when a layout is poor. ggrepel restores
+#   the session's random state after its run. `max.time` is only a safety cap: past it, the layout
+#   depends on the machine's speed again (30 000 iterations take ~2 s on 63 crowded names).
+# WARNING: `max.overlaps = Inf`: under ggrepel's default (10), a level too crowded is silently left
+#   out of the graph -- a level missing from a map is a wrong reading, not a cosmetic issue.
 #' @keywords internal
 #' @noRd
-level_labels <- function(d, dim1, dim2, label, repel, text_size, colour = NULL, ...) {
+repel_params <- function(seed) {
+  list(seed = seed, max.overlaps = Inf, max.iter = 30000, max.time = 5)
+}
+
+# The text or label layer of some levels, repelled or at their points, their colour from their
+# group unless a fixed one is given. A row may carry its own placement: `lab_hjust` / `lab_vjust`,
+# `nudge` (from its point), `point_size` (the size of its point, which the labels avoid; 0 when no
+# point is drawn), `seg_alpha`, and in a label `box_fill` / `box_lwd`.
+# WARNING: ggrepel repels labels only from the labels and points of their OWN layer: levels drawn
+#   in two layers overlap freely. Every level of a graph is one layer (the clusters' boxes apart),
+#   however differently its rows are placed -- hence these per-row columns.
+#' @keywords internal
+#' @noRd
+level_labels <- function(d, dim1, dim2, label, repel, text_size, seed = 1, colour = NULL, ...) {
   mapping <- ggplot2::aes(x = !!dim1, y = !!dim2, label = .data$lvs, colour = .data$color_group,
                           fontface = .data$face, tooltip = .data$interactive_text,
                           data_id = role_id(.data$role, .data$id))
   if (!is.null(colour)) mapping$colour <- NULL
-  if (label) d$face <- ifelse(grepl("italic", d$face), "bold.italic", "bold")
+  # a level moved on the edge (out_lims_move) is justified inward, the others centred
+  if ("lab_hjust" %in% names(d)) {
+    d$lab_hjust <- ifelse(is.na(d$lab_hjust), 0.5, d$lab_hjust)
+    if (!"lab_vjust" %in% names(d)) d$lab_vjust <- 0.5
+    d$lab_vjust <- ifelse(is.na(d$lab_vjust), 0.5, d$lab_vjust)
+    mapping[c("hjust", "vjust")] <- ggplot2::aes(hjust = .data$lab_hjust,
+                                                  vjust = .data$lab_vjust)
+  }
+  # DESIGN: `fill` and `linewidth` have scales (the palette's, for fill), so a row's own value
+  #   passes them by as I(); ggrepel's `point.size` and `segment.alpha` have none.
+  per_row <- list(point_size = ggplot2::aes(point.size = .data$point_size),
+                  seg_alpha  = ggplot2::aes(segment.alpha = .data$seg_alpha),
+                  box_fill   = ggplot2::aes(fill = I(.data$box_fill)),
+                  box_lwd    = ggplot2::aes(linewidth = I(.data$box_lwd)))
+  if (!repel) per_row <- per_row[c("box_fill", "box_lwd")]
+  for (col in intersect(names(per_row), names(d))) {
+    mapping[names(per_row[[col]])] <- per_row[[col]]
+  }
   geom <- if (label) {
     if (repel) ggiraph::geom_label_repel_interactive else ggiraph::geom_label_interactive
   } else {
@@ -511,12 +611,23 @@ level_labels <- function(d, dim1, dim2, label, repel, text_size, colour = NULL, 
   args <- c(list(data = d, mapping = mapping, size = text_size, na.rm = TRUE,
                  inherit.aes = FALSE),
             if (!is.null(colour)) list(colour = colour),
-            if (repel) list(direction = "both", force = 0.5, force_pull = 1, point.padding = 0,
-                            box.padding = 0, point.size = NA, min.segment.length = 0.01,
-                            arrow = ggplot2::arrow(length = ggplot2::unit(0.25, "lines"))),
-            list(...))
+            if (repel) c(list(direction = "both", force = 2, force_pull = 1,
+                              point.padding = 0,
+                              box.padding = ggplot2::unit(0.15, "lines"),
+                              min.segment.length = 0.01,
+                              arrow = ggplot2::arrow(length = ggplot2::unit(0.25, "lines"))),
+                         if (!"point_size" %in% names(d)) list(point.size = NA),
+                         repel_params(seed)),
+            if ("nudge" %in% names(d)) list(nudge_x = d$nudge))
+  extra <- list(...)
+  args[names(extra)] <- extra
   do.call(geom, args)
 }
+
+# A level in a box is written in bold, its italic kept.
+#' @keywords internal
+#' @noRd
+boxed_face <- function(face) c("bold", "bold.italic")[grepl("italic", face) + 1L]
 
 # WARNING: ggiraph turns "\n" into <br/> only when a tooltip does not both start and end with an
 #   HTML tag -- such a text it takes for raw HTML, and its lines collapse into one. A tooltip ends on
@@ -588,6 +699,39 @@ limit_rows <- function(d, dim, lim, move = FALSE) {
     return(d)
   }
   d[((is.na(lim[1]) | v > lim[1]) & (is.na(lim[2]) | v < lim[2])) %in% TRUE, ]
+}
+
+# The levels out_lims_move set on the edge of the frame: from each, a short arrow pointing to where
+# it really lies, so a reader knows the level is farther than drawn.
+# DESIGN: the arrow fits in the margin ggplot leaves beyond the limits (5 % of the range on each
+#   side, coord_fixed()'s default expansion): 4 % of the shorter range, along the true direction in
+#   data units, which coord_fixed() draws undistorted. It carries its level's hover id, so it lights
+#   with its variable and hides with its role (ggi()'s buttons), and its colour: a CA's points
+#   (`dark`) name their levels in the dark key of their colour group.
+#' @keywords internal
+#' @noRd
+moved_arrows <- function(vars_data, dim1, dim2, span, dark = FALSE) {
+  if (!"moved" %in% names(vars_data)) return(list(layer = NULL, data = NULL))
+  m <- vars_data[vars_data$moved %in% TRUE, ]
+  if (nrow(m) == 0) return(list(layer = NULL, data = NULL))
+  d1 <- rlang::as_name(dim1)
+  d2 <- rlang::as_name(dim2)
+  dx <- m$x_true - m[[d1]]
+  dy <- m$y_true - m[[d2]]
+  len <- sqrt(dx^2 + dy^2)
+  step <- 0.04 * min(span[is.finite(span) & span > 0])
+  m$xend <- m[[d1]] + dx / len * step
+  m$yend <- m[[d2]] + dy / len * step
+  if (dark) m$color_group <- ifelse(is.na(m$color_group), NA_character_,
+                                    paste0("names_", m$color_group))
+  layer <- ggiraph::geom_segment_interactive(
+    data = m,
+    ggplot2::aes(x = !!dim1, y = !!dim2, xend = .data$xend, yend = .data$yend,
+                 colour = .data$color_group, tooltip = .data$interactive_text,
+                 data_id = role_id(.data$role, .data$id)),
+    linewidth = 0.7, arrow = ggplot2::arrow(length = ggplot2::unit(0.18, "cm"), type = "closed"),
+    na.rm = TRUE, inherit.aes = FALSE, show.legend = FALSE)
+  list(layer = layer, data = m)
 }
 
 # The individuals of each level of the first supplementary variable, with that level's name,

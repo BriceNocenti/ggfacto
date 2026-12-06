@@ -98,6 +98,64 @@ test_that("type = 'points' builds on a plain call and with a table", {
     quietly(ggmca(fx_mca(), fx_tea(), active_tables = "active", type = "points"))))
 })
 
+# The names a graph repels: its ggrepel layers, and where ggrepel put each label once drawn.
+repel_layers <- function(p) {
+  Filter(function(l) inherits(l$geom, c("GeomTextRepel", "GeomLabelRepel")), p$layers)
+}
+repel_xy <- function(p) {
+  grid::grid.newpage()
+  grid::grid.draw(ggplot2::ggplotGrob(p))
+  grid::grid.force()
+  tr  <- grid::grid.get("textrepeltree", grep = TRUE, global = TRUE)
+  if (!inherits(tr, "gTree")) tr <- tr[[1]]
+  txt <- Filter(function(x) inherits(x, "text"), tr$children)
+  t(vapply(txt, function(x) c(grid::convertX(x$x, "mm", TRUE), grid::convertY(x$y, "mm", TRUE)),
+           numeric(2)))
+}
+
+test_that("a CA's active and supplementary names are one layer, so they repel each other", {
+  local_null_device()
+  # ggrepel repels within a layer only: two layers let the names overlap freely
+  for (ty in c("points", "labels")) {
+    p <- quietly(ggca(fx_ca_multi(), type = ty))
+    l <- repel_layers(p)
+    expect_length(l, 1)
+    expect_setequal(unique(l[[1]]$data$role), c("active", "sup"))
+    # a level too crowded is never silently left out
+    expect_identical(l[[1]]$geom_params$max.overlaps, Inf)
+  }
+  # in `points`, a name starts right of its point and avoids it; a level without one is centred
+  d <- repel_layers(quietly(ggca(fx_ca_multi())))[[1]]$data
+  expect_true(all(d$point_size[d$role == "active"] > 0))
+  expect_true(all(d$point_size[d$role == "sup"] == 0))
+  expect_true(all(d$nudge[d$role == "active"] > 0) && all(d$nudge[d$role == "sup"] == 0))
+  # in `labels`, only the coloured levels are boxed, in bold
+  d <- repel_layers(quietly(ggca(fx_ca_multi(), type = "labels")))[[1]]$data
+  expect_true(all(is.na(d$box_fill[d$role == "sup"])) && all(d$box_lwd[d$role == "sup"] == 0))
+  expect_true(all(grepl("bold", d$face[d$role == "active"])))
+  expect_false(any(grepl("bold", d$face[d$role == "sup"])))
+  # an MCA's points too: its active levels (no point) and its supplementary ones (points)
+  l <- repel_layers(quietly(ggmca(fx_mca(), fx_tea(), sup_vars = SPC, type = "points",
+                                  profiles = FALSE)))
+  expect_length(l, 1)
+  expect_setequal(unique(l[[1]]$data$role), c("active", "sup"))
+})
+
+test_that("a seed lays the names out the same every time, and another seed otherwise", {
+  local_null_device()
+  a <- repel_xy(quietly(ggca(fx_ca_multi())))
+  expect_identical(repel_xy(quietly(ggca(fx_ca_multi()))), a)
+  expect_false(isTRUE(all.equal(repel_xy(quietly(ggca(fx_ca_multi(), seed = 2))), a)))
+  # ggfacto() passes it on, and ggrepel leaves the session's random state alone
+  set.seed(42)
+  r1 <- stats::runif(1)
+  set.seed(42)
+  repel_xy(quietly(ggfacto(fx_ca_multi(), seed = 3)))
+  expect_identical(stats::runif(1), r1)
+  expect_identical(repel_layers(quietly(ggfacto(fx_ca_multi(), seed = 3)))[[1]]$geom_params$seed,
+                   3)
+})
+
 test_that("every documented type builds, and an undocumented one errors", {
   # The `type` vocabulary is the user-facing contract; "numbers" was removed because it mapped an
   # aesthetic to a column nothing ever created and so failed in every configuration.
@@ -126,6 +184,74 @@ test_that("out_lims_move moves the levels outside the limits to the edges", {
   expect_equal(nrow(moved$vars_data), nrow(fx_pd_plain()$vars_data) - 1L)   # the central point
   expect_true(all(moved$vars_data$`Dim 1` >= lim[1] & moved$vars_data$`Dim 1` <= lim[2]))
   expect_lt(nrow(kept$vars_data), nrow(moved$vars_data))
+})
+
+test_that("a moved level keeps its true place, and an arrow points there from the edge", {
+  local_null_device()
+  lim   <- c(-0.3, 0.3)
+  g     <- quietly(ggmca(fx_mca(), fx_tea(), xlim = lim, out_lims_move = TRUE, get_data = TRUE))
+  vd    <- g$vars_data
+  moved <- vd[vd$moved, ]
+  expect_gt(nrow(moved), 0)
+  expect_true(all(abs(moved$x_true) > 0.3 & abs(moved$`Dim 1`) == 0.3))
+  expect_equal(vd$x_true[!vd$moved], vd$`Dim 1`[!vd$moved])
+  # one arrow per moved level, outward: a little farther from the centre, along the true direction
+  a <- g$moved_coord
+  expect_equal(nrow(a), nrow(moved))
+  expect_true(all(sign(a$xend - a$`Dim 1`) == sign(a$x_true - a$`Dim 1`)))
+  expect_true(all(abs(a$xend) > 0.3 & abs(a$xend) < 0.3 + 0.05 * diff(lim) + 1e-9))
+  # its name is justified inward: ending on the right edge, starting on the left one
+  expect_equal(moved$lab_hjust, ifelse(moved$x_true > 0, 1, 0))
+  # drawn as an interactive segment carrying its variable's hover id
+  p <- quietly(ggmca(fx_mca(), fx_tea(), xlim = lim, out_lims_move = TRUE))
+  seg <- Filter(function(l) inherits(l$geom, "GeomInteractiveSegment"), p$layers)
+  expect_length(seg, 1)
+  expect_true(all(grepl("^ggr-active-", ggplot2::ggplot_build(p)$data[[
+    which(vapply(p$layers, function(l) inherits(l$geom, "GeomInteractiveSegment"), TRUE))]]$data_id)))
+})
+
+test_that("no arrow, and no trace of a move, without out_lims_move", {
+  local_null_device()
+  g <- quietly(ggmca(fx_mca(), fx_tea(), xlim = c(-0.3, 0.3), get_data = TRUE))
+  expect_null(g$moved_coord)
+  expect_false(any(c("moved", "x_true", "lab_hjust") %in% names(g$vars_data)))
+  p <- quietly(ggmca(fx_mca(), fx_tea(), xlim = c(-0.3, 0.3)))
+  expect_false(any(vapply(p$layers, function(l) inherits(l$geom, "GeomInteractiveSegment"), TRUE)))
+})
+
+test_that("a CA's moved levels get their arrow too, and their names stay inside", {
+  local_null_device()
+  g <- quietly(ggca(fx_ca_multi(), xlim = c(-0.2, 0.2), ylim = c(-0.2, 0.2), out_lims_move = TRUE,
+                    get_data = TRUE))
+  expect_gt(nrow(g$moved_coord), 0)
+  expect_no_error(ggplot2::ggplot_build(quietly(
+    ggca(fx_ca_multi(), xlim = c(-0.2, 0.2), ylim = c(-0.2, 0.2), out_lims_move = TRUE))))
+})
+
+test_that("suggest_lims() frames on the active levels and says what lies outside", {
+  local_null_device()
+  # a rare level alone at the end of an axis: the analysis, not the frame, is to be reviewed
+  expect_identical(isolated_levels(c(-0.2, -0.1, 0.05, 0.1, 0.15, 0.2, 0.18, 1.5), 1.5),
+                   c(rep(FALSE, 7), TRUE))
+  # a continuous tail is not isolated
+  expect_false(any(isolated_levels(c(-1, -0.8, -0.6, -0.4, 0.4, 0.6, 0.8, 1), 1.5)))
+  # below six levels, nothing is
+  expect_false(any(isolated_levels(c(-0.1, 0.1, 5), 1.5)))
+  # the frame holds the core and the centre, rounded outward
+  expect_equal(frame_lim(c(-0.21, 0.33, 2), c(TRUE, TRUE, FALSE), rep(FALSE, 3)), c(-0.22, 0.34))
+  # a supplementary level a little beyond widens the frame; a far one does not
+  expect_equal(frame_lim(c(-0.2, 0.3, 0.35, 2), c(TRUE, TRUE, FALSE, FALSE),
+                         c(FALSE, FALSE, TRUE, TRUE)), c(-0.2, 0.36))
+
+  l <- suggest_lims(fx_mca(), fx_tea(), lang = "en")
+  expect_s3_class(l, "ggfacto_lims")
+  expect_true(all(c("vars", "lvs", "role", "share", "x", "y", "diagnosis") %in% names(l$outside)))
+  expect_true(all(l$outside$diagnosis %in% c("rare", "axis", "keep", "sup", "clust", "profile")))
+  if (nrow(l$outside) != 0) {
+    expect_length(l$xlim, 2)
+    expect_true(l$xlim[1] <= 0 && l$xlim[2] >= 0)
+  }
+  expect_output(print(l), "Axes 1 and 2")
 })
 
 test_that("the largest point is sized from the drawn points' weights, unless a size is given", {

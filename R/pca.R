@@ -155,6 +155,8 @@ PCA2 <- principal_component_analysis
 #' By default, the axes turned by \code{\link{reverse_axes}} on the analysis; `FALSE` for none.
 #' @param title The title of the graph.
 #' @param xlim,ylim Horizontal and vertical limits, as numeric vectors of length 2.
+#' @param seed The seed of the names' layout: a graph is always laid out the same. When names
+#' still overlap, try another one (\code{seed = 2}, \code{3}...).
 #'
 #' @return A \code{\link[ggplot2]{ggplot}}, or an html widget with `interactive = TRUE`.
 #' @export
@@ -167,7 +169,7 @@ PCA2 <- principal_component_analysis
 #' ggpca_cor_circle(res.pca) |> ggi()  # interactive
 ggpca_cor_circle <- function(res.pca, axes = c(1, 2), proj = FALSE, interactive = FALSE,
                              text_size = 3.5, lang = NULL, axes_names = NULL, axes_reverse = NULL,
-                             title, xlim, ylim) {
+                             title, xlim, ylim, seed = 1) {
   if (!inherits(res.pca, "PCA")) stop(
     "ggpca_cor_circle() draws a principal component analysis, made with ",
     "principal_component_analysis() or FactoMineR::PCA().", call. = FALSE)
@@ -181,7 +183,7 @@ ggpca_cor_circle <- function(res.pca, axes = c(1, 2), proj = FALSE, interactive 
     pd
   })
   p <- ggmca_plot(plot_data, axes = axes, axes_names = axes_names, axes_reverse = axes_reverse,
-                  text_size = text_size, title = title, xlim = xlim, ylim = ylim)
+                  text_size = text_size, title = title, xlim = xlim, ylim = ylim, seed = seed)
   if (interactive) ggi(p) else p
 }
 
@@ -282,7 +284,7 @@ ggpca <- function(res.pca, data, sup_vars, axes = c(1, 2), axes_names = NULL,
                   scale_color_dark  = material_colors_dark(),
                   text_size = 3.5, size_scale_max = NULL, dist_labels = c("auto", 0.04),
                   right_margin = 0, use_theme = TRUE, get_data = FALSE, lang = NULL,
-                  variables = TRUE, ordered_path = c("sup", "all", "none")) {
+                  variables = TRUE, ordered_path = c("sup", "all", "none"), seed = 1) {
   plot_data <- pca_plot_data(
     res.pca, data, sup_vars = rlang::enquo(sup_vars), clust = rlang::enquo(clust),
     color_groups = color_groups, clust_color_groups = clust_color_groups,
@@ -299,7 +301,7 @@ ggpca <- function(res.pca, data, sup_vars, axes = c(1, 2), axes_names = NULL,
              scale_color_light = scale_color_light, scale_color_dark = scale_color_dark,
              text_size = text_size, size_scale_max = size_scale_max, dist_labels = dist_labels,
              right_margin = right_margin, use_theme = use_theme, get_data = get_data,
-             ordered_path = ordered_path)
+             ordered_path = ordered_path, seed = seed)
 }
 
 # The PCA's plot model: its individuals as the points of the cloud, the supplementary levels at the
