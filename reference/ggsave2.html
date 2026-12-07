@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ggfacto</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -90,18 +90,18 @@
 
 
 <dt id="arg-dir">dir<a class="anchor" aria-label="anchor" href="#arg-dir"></a></dt>
-<dd><p>If saved as file, the directory in which to save the html widget.
-Default to temporary directory. Set global option <code>"ggfacto.export_dir"</code>
-with <code>link[base:options]{options}</code> to change default directory.</p></dd>
+<dd><p>The directory in which to save the file, created if needed. Default to the
+temporary directory: write <code>dir = getwd()</code> for the working directory, or set
+global option <code>"ggfacto.export_dir"</code> with <code><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></code>.</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
-<dd><p>The name of the file to save.</p></dd>
+<dd><p>The name of the file to save, with or without its extension.</p></dd>
 
 
 <dt id="arg-xt">xt<a class="anchor" aria-label="anchor" href="#arg-xt"></a></dt>
-<dd><p>The extension name, when saving as image (interactive graph will
-always be .html).</p></dd>
+<dd><p>The extension, i.e. the file format (<code>"png"</code>, <code>"svg"</code>, <code>"pdf"</code>...).
+An extension written in <code>name</code> wins.</p></dd>
 
 
 <dt id="arg-dpi">dpi<a class="anchor" aria-label="anchor" href="#arg-dpi"></a></dt>
@@ -113,11 +113,13 @@ always be .html).</p></dd>
 
 
 <dt id="arg-height">height<a class="anchor" aria-label="anchor" href="#arg-height"></a></dt>
-<dd><p>The height in centimeters. By default, <code>width/1.41</code>.</p></dd>
+<dd><p>The height in centimeters. By default, the graph's own ratio of height to width
+(the axes keep the same scale), or <code>width / 1.42</code> for a plain ggplot.</p></dd>
 
 
 <dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
-<dd><p>Fixed ratio between horizontal and vertical axes.</p></dd>
+<dd><p>Multiplies the size of the text and the marks relative to the page, as in
+<code><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave()</a></code>: above 1, everything looks smaller.</p></dd>
 
 
 <dt id="arg-replace">replace<a class="anchor" aria-label="anchor" href="#arg-replace"></a></dt>
@@ -125,12 +127,13 @@ always be .html).</p></dd>
 
 
 <dt id="arg-open">open<a class="anchor" aria-label="anchor" href="#arg-open"></a></dt>
-<dd><p>Should the resulting file be opened at once ?</p></dd>
+<dd><p>Should the file be opened at once, in the system's image viewer, from which it
+can be copied into a word processor ?</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Creates a file, and opens it in `RStudio` viewer, as a side effect.</p>
+    <p>The plot, invisibly. Creates a file as a side effect, and prints its path.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

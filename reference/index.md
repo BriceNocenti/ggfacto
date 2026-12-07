@@ -24,6 +24,10 @@ and a multiple correspondence analysis.
   : The Graph of an Analysis
 - [`name_axes()`](https://bricenocenti.github.io/ggfacto/reference/name_axes.md)
   : Name the Axes of an Analysis
+- [`reverse_axes()`](https://bricenocenti.github.io/ggfacto/reference/reverse_axes.md)
+  : Reverse the Axes of an Analysis
+- [`suggest_lims()`](https://bricenocenti.github.io/ggfacto/reference/suggest_lims.md)
+  : Suggest the Limits of a Graph, and Say Which Points Fall Outside
 - [`hierarchical_clust()`](https://bricenocenti.github.io/ggfacto/reference/hierarchical_clust.md)
   : Hierarchical Clustering on the Axes of an Analysis
 - [`clust_tab()`](https://bricenocenti.github.io/ggfacto/reference/clust_tab.md)

@@ -17,7 +17,7 @@ HCPC_tab(
   excl = NA,
   color = "difference",
   pct = "col",
-  row_tot = "% of population",
+  row_tot = NULL,
   cleannames = TRUE,
   ...
 )
@@ -69,7 +69,8 @@ HCPC_tab(
 
 - row_tot:
 
-  The name of the row giving each cluster's share of the population.
+  The name of the row giving each cluster's share of the population. By
+  default, “% of population”, in the session's language.
 
 - cleannames:
 

@@ -15,6 +15,8 @@ ggi(
   name = "Plot",
   replace = FALSE,
   open = rlang::is_interactive(),
+  toggles = TRUE,
+  tooltips = getOption("ggfacto.tooltips", "click"),
   ...,
   iframe,
   pixel_width
@@ -37,11 +39,16 @@ ggi(
 
 - width:
 
-  The width in centimeters. Default to printing device's size.
+  The width of the page the graph is laid out on, in centimeters: 21 by
+  default, as
+  [`ggsave2()`](https://bricenocenti.github.io/ggfacto/reference/ggsave2.md)'s
+  image. The widget then fills the width of its window or frame, text
+  and points included, so a larger `width` makes them smaller on screen.
 
 - height:
 
-  The height in centimeters. Default to printing device's size.
+  The height in centimeters. By default, the graph's own ratio of height
+  to width.
 
 - keep_ratio:
 
@@ -59,8 +66,9 @@ ggi(
 
   If saved as file, the directory in which to save the html widget.
   Default to temporary directory. Set global option
-  `"ggfacto.export_dir"` with `link[base:options](options)` to change
-  default directory.
+  `"ggfacto.export_dir"` with
+  [`options`](https://rdrr.io/r/base/options.html) to change default
+  directory.
 
 - name:
 
@@ -72,7 +80,24 @@ ggi(
 
 - open:
 
-  Should the resulting file be opened at once ?
+  Should the resulting file be opened at once, in the browser ?
+
+- toggles:
+
+  Show the buttons that hide and show again the active variables, the
+  supplementary variables, the points of the cloud or the clusters (with
+  their tooltips), and the button that switches the tooltips between
+  click and hover?
+
+- tooltips:
+
+  When a tooltip shows: `"click"` (the default), on a click on an
+  element, while the pointer stays on it, so the graph can be read
+  without a tooltip at every move; or `"hover"`, as soon as the pointer
+  is on an element. Set it once for a session or a document with
+  `options(ggfacto.tooltips = "hover")`, which
+  `ggfacto(interactive = TRUE)` follows too. The button of the graph
+  switches it.
 
 - ...:
 

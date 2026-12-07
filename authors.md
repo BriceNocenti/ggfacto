@@ -22,13 +22,13 @@ Source:
 [`inst/CITATION`](https://github.com/BriceNocenti/ggfacto/blob/main/inst/CITATION)
 
 Nocenti B. (2026). ggfacto: Graphs for Correspondence Analysis. R
-package version 0.5.0. https://github.com/BriceNocenti/ggfacto
+package version 0.5.1. https://github.com/BriceNocenti/ggfacto
 
     @Manual{,
       title = {{ggfacto}: Graphs for Correspondence Analysis},
       author = {Brice Nocenti},
       year = {2026},
-      note = {R package version 0.5.0},
+      note = {R package version 0.5.1},
       url = {https://bricenocenti.github.io/ggfacto/},
     }
 

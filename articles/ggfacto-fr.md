@@ -258,6 +258,14 @@ ggfacto(acm, tea, clust = classes)
 - **Projections** : `proj = c("tea shop", "chain store")` trace, pour
   quelques modalités, leur projection sur les deux axes, jusqu’à leur
   coordonnée : c’est ainsi que se lit la position d’un point.
+- **Variables ordinales** : les modalités d’un facteur ordonné sont
+  reliées en pointillé, dans leur ordre, pour voir si la variable suit
+  un axe. Rendez une variable ordonnée avec
+  `mutate(across(c(AGE, DIPLOME), as.ordered))` ; `ordered_path =` dit
+  lesquelles relier (par défaut, les variables supplémentaires).
+- **Retourner un axe** : `acm <- reverse_axes(acm, 1)` met à droite ce
+  qui était à gauche, sur les graphiques comme dans
+  [`interpret()`](https://bricenocenti.github.io/ggfacto/reference/interpret.md).
 - **Graphiques** : ce sont des `ggplot`, que l’on complète avec `+`
   avant
   [`ggi()`](https://bricenocenti.github.io/ggfacto/reference/ggi.md) ;

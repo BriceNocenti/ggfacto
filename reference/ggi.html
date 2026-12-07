@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ggfacto</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,6 +77,8 @@
 <span>  name <span class="op">=</span> <span class="st">"Plot"</span>,</span>
 <span>  replace <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  open <span class="op">=</span> <span class="fu">rlang</span><span class="fu">::</span><span class="fu"><a href="https://rlang.r-lib.org/reference/is_interactive.html" class="external-link">is_interactive</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  toggles <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  tooltips <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"ggfacto.tooltips"</span>, <span class="st">"click"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  <span class="va">iframe</span>,</span>
 <span>  <span class="va">pixel_width</span></span>
@@ -95,11 +97,13 @@ is.</p></dd>
 
 
 <dt id="arg-width">width<a class="anchor" aria-label="anchor" href="#arg-width"></a></dt>
-<dd><p>The width in centimeters. Default to printing device's size.</p></dd>
+<dd><p>The width of the page the graph is laid out on, in centimeters: 21 by default, as
+<code><a href="ggsave2.html">ggsave2()</a></code>'s image. The widget then fills the width of its window or frame, text
+and points included, so a larger <code>width</code> makes them smaller on screen.</p></dd>
 
 
 <dt id="arg-height">height<a class="anchor" aria-label="anchor" href="#arg-height"></a></dt>
-<dd><p>The height in centimeters. Default to printing device's size.</p></dd>
+<dd><p>The height in centimeters. By default, the graph's own ratio of height to width.</p></dd>
 
 
 <dt id="arg-keep-ratio">keep_ratio<a class="anchor" aria-label="anchor" href="#arg-keep-ratio"></a></dt>
@@ -116,7 +120,7 @@ in an <code>&lt;iframe&gt;</code>: the graph fills the window or the frame it is
 <dt id="arg-dir">dir<a class="anchor" aria-label="anchor" href="#arg-dir"></a></dt>
 <dd><p>If saved as file, the directory in which to save the html widget.
 Default to temporary directory. Set global option <code>"ggfacto.export_dir"</code>
-with <code>link[base:options](options)</code> to change default directory.</p></dd>
+with <code><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></code> to change default directory.</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
@@ -128,7 +132,21 @@ with <code>link[base:options](options)</code> to change default directory.</p></
 
 
 <dt id="arg-open">open<a class="anchor" aria-label="anchor" href="#arg-open"></a></dt>
-<dd><p>Should the resulting file be opened at once ?</p></dd>
+<dd><p>Should the resulting file be opened at once, in the browser ?</p></dd>
+
+
+<dt id="arg-toggles">toggles<a class="anchor" aria-label="anchor" href="#arg-toggles"></a></dt>
+<dd><p>Show the buttons that hide and show again the active variables, the supplementary
+variables, the points of the cloud or the clusters (with their tooltips), and the button that
+switches the tooltips between click and hover?</p></dd>
+
+
+<dt id="arg-tooltips">tooltips<a class="anchor" aria-label="anchor" href="#arg-tooltips"></a></dt>
+<dd><p>When a tooltip shows: <code>"click"</code> (the default), on a click on an element,
+while the pointer stays on it, so the graph can be read without a tooltip at every move; or
+<code>"hover"</code>, as soon as the pointer is on an element. Set it once for a session or a document
+with <code>options(ggfacto.tooltips = "hover")</code>, which <code>ggfacto(interactive = TRUE)</code> follows
+too. The button of the graph switches it.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

@@ -10,14 +10,18 @@ exported like any other. What differs is only how it is *shown*:
 
 `options(tabxplor.print = "html")` draws it with
 [`tab_html`](https://bricenocenti.github.io/tabxplor/reference/tab_html.html):
-the Viewer pane in RStudio/Positron, a real html table when knitted. The
-default, `"console"`, prints the plain `tabxplor` grid. It is the same
-option that governs an ordinary crosstab — one to set, once, at the top
-of a script — and it is read at print time, so it can be set after the
-table is built. For a text file or a language model, pipe the table into
-[`tab_md`](https://bricenocenti.github.io/tabxplor/reference/tab_md.html)
-explicitly. An html summary of *axes* carries no hover tooltip — every
-figure one would reveal already has a column of its own — while
+the Viewer pane in RStudio/Positron, a real html table when knitted.
+`"md"` writes it in markdown with
+[`tab_md`](https://bricenocenti.github.io/tabxplor/reference/tab_md.html),
+for a text file or a language model. The default, `"console"`, prints
+the plain `tabxplor` grid. It is the same option that governs an
+ordinary crosstab — one to set, once, at the top of a script — and it is
+read at print time, so it can be set after the table is built. Printed,
+a summary shows its columns in words (*Positive side*, *eigenvalue*); a
+direct call to `tab_md()`, `tab_html()` or `tab_xl()` shows their names
+(`Positive_levels`, `eigenvalue`), which are the same in every language.
+An html summary of *axes* carries no hover tooltip — every figure one
+would reveal already has a column of its own — while
 [`clust_tab`](https://bricenocenti.github.io/ggfacto/reference/clust_tab.md),
 being a crosstab of percentages, keeps them: the count behind each one
 is worth hovering for.
@@ -84,12 +88,14 @@ print(x, ...)
 - ...:
 
   Passed to
-  [`tab_html`](https://bricenocenti.github.io/tabxplor/reference/tab_html.html),
+  [`tab_html`](https://bricenocenti.github.io/tabxplor/reference/tab_html.html)
+  or
+  [`tab_md`](https://bricenocenti.github.io/tabxplor/reference/tab_md.html),
   or to the console print method.
 
 ## Value
 
-`x` invisibly (or the rendered object, for html).
+`x` invisibly (or the rendered object, for html and markdown).
 
 ## The footer
 
@@ -98,10 +104,9 @@ factorial axis has no chi-squared, so
 [`set_legend_words`](https://bricenocenti.github.io/tabxplor/reference/set_legend_words.html)
 re-states what the ladder grades and nothing else. It is therefore built
 at render, in the language and the palette of the call that prints it,
-with its coloured swatches, in all five media. **Nothing to suppress**:
-a call written by hand is just
-`interpret(res.mca) |> tab_md(css = FALSE, print = FALSE)`. Under it,
-one plain line names each statistic the colours do *not* grade.
+with its coloured swatches, in all five media: there is nothing to
+suppress. Under it, one plain line names each statistic the colours do
+*not* grade.
 
 ## After a dplyr verb
 

@@ -254,6 +254,15 @@ ggfacto(mca, tea, clust = clusters)
 - **Projections**: `proj = c("tea shop", "chain store")` draws, for a
   few categories, their projection on the two axes, down to their
   coordinate: that is how a point’s position is read.
+- **Ordinal variables**: the categories of an ordered factor are joined
+  by a dotted line, in their order, to see whether the variable follows
+  an axis. Make a variable ordered with
+  `mutate(across(c(AGE, DIPLOMA), as.ordered))`; `ordered_path =` says
+  whose (the supplementary variables by default).
+- **Turning an axis around**: `mca <- reverse_axes(mca, 1)` puts on the
+  right what was on the left, on the graphs and in
+  [`interpret()`](https://bricenocenti.github.io/ggfacto/reference/interpret.md)
+  alike.
 - **Graphs**: they are `ggplot` objects, which you can extend with `+`
   before
   [`ggi()`](https://bricenocenti.github.io/ggfacto/reference/ggi.md).

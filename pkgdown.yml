@@ -4,7 +4,7 @@ pkgdown_sha: ~
 articles:
   articles/ggfacto-fr: ggfacto-fr.html
   articles/ggfacto: ggfacto.html
-last_built: 2026-12-04T08:47Z
+last_built: 2026-12-07T20:04Z
 urls:
   reference: https://bricenocenti.github.io/ggfacto/reference
   article: https://bricenocenti.github.io/ggfacto/articles

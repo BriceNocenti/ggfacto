@@ -4,11 +4,14 @@ mean_sd_tab all return one
 tabxplor table, so it can be piped, filtered and exported like any other. What differs is
 only how it is shown:
 options(tabxplor.print = &quot;html&quot;) draws it with tab_html: the
-Viewer pane in RStudio/Positron, a real html table when knitted. The default, &quot;console&quot;,
-prints the plain tabxplor grid. It is the same option that governs an ordinary crosstab
-— one to set, once, at the top of a script — and it is read at print time, so it can be set
-after the table is built. For a text file or a language model, pipe the table into
-tab_md explicitly. An html summary of axes carries no hover
+Viewer pane in RStudio/Positron, a real html table when knitted. &quot;md&quot; writes it in
+markdown with tab_md, for a text file or a language model. The default,
+&quot;console&quot;, prints the plain tabxplor grid. It is the same option that governs an
+ordinary crosstab — one to set, once, at the top of a script — and it is read at print time,
+so it can be set after the table is built. Printed, a summary shows its columns in words
+(Positive side, eigenvalue); a direct call to tab_md(), tab_html()
+or tab_xl() shows their names (Positive_levels, eigenvalue), which are the
+same in every language. An html summary of axes carries no hover
 tooltip — every figure one would reveal already has a column of its own — while
 clust_tab, being a crosstab of percentages, keeps them: the count behind each one
 is worth hovering for.
@@ -45,11 +48,14 @@ mean_sd_tab all return one
 tabxplor table, so it can be piped, filtered and exported like any other. What differs is
 only how it is shown:
 options(tabxplor.print = &quot;html&quot;) draws it with tab_html: the
-Viewer pane in RStudio/Positron, a real html table when knitted. The default, &quot;console&quot;,
-prints the plain tabxplor grid. It is the same option that governs an ordinary crosstab
-— one to set, once, at the top of a script — and it is read at print time, so it can be set
-after the table is built. For a text file or a language model, pipe the table into
-tab_md explicitly. An html summary of axes carries no hover
+Viewer pane in RStudio/Positron, a real html table when knitted. &quot;md&quot; writes it in
+markdown with tab_md, for a text file or a language model. The default,
+&quot;console&quot;, prints the plain tabxplor grid. It is the same option that governs an
+ordinary crosstab — one to set, once, at the top of a script — and it is read at print time,
+so it can be set after the table is built. Printed, a summary shows its columns in words
+(Positive side, eigenvalue); a direct call to tab_md(), tab_html()
+or tab_xl() shows their names (Positive_levels, eigenvalue), which are the
+same in every language. An html summary of axes carries no hover
 tooltip — every figure one would reveal already has a column of its own — while
 clust_tab, being a crosstab of percentages, keeps them: the count behind each one
 is worth hovering for.
@@ -103,7 +109,7 @@ shown; only the contribution carries an absolute threshold."><!-- PURPOSE: what 
 
     <a class="navbar-brand me-2" href="../index.html">ggfacto</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -149,11 +155,14 @@ shown; only the contribution carries an absolute threshold."><!-- PURPOSE: what 
 <code>tabxplor</code> table, so it can be piped, filtered and exported like any other. What differs is
 only how it is <em>shown</em>:</p>
 <p><code>options(tabxplor.print = "html")</code> draws it with <code><a href="https://bricenocenti.github.io/tabxplor/reference/tab_html.html" class="external-link">tab_html</a></code>: the
-Viewer pane in RStudio/Positron, a real html table when knitted. The default, <code>"console"</code>,
-prints the plain <code>tabxplor</code> grid. It is the same option that governs an ordinary crosstab
-— one to set, once, at the top of a script — and it is read at print time, so it can be set
-after the table is built. For a text file or a language model, pipe the table into
-<code><a href="https://bricenocenti.github.io/tabxplor/reference/tab_md.html" class="external-link">tab_md</a></code> explicitly. An html summary of <em>axes</em> carries no hover
+Viewer pane in RStudio/Positron, a real html table when knitted. <code>"md"</code> writes it in
+markdown with <code><a href="https://bricenocenti.github.io/tabxplor/reference/tab_md.html" class="external-link">tab_md</a></code>, for a text file or a language model. The default,
+<code>"console"</code>, prints the plain <code>tabxplor</code> grid. It is the same option that governs an
+ordinary crosstab — one to set, once, at the top of a script — and it is read at print time,
+so it can be set after the table is built. Printed, a summary shows its columns in words
+(<em>Positive side</em>, <em>eigenvalue</em>); a direct call to <code>tab_md()</code>, <code>tab_html()</code>
+or <code>tab_xl()</code> shows their names (<code>Positive_levels</code>, <code>eigenvalue</code>), which are the
+same in every language. An html summary of <em>axes</em> carries no hover
 tooltip — every figure one would reveal already has a column of its own — while
 <code><a href="clust_tab.html">clust_tab</a></code>, being a crosstab of percentages, keeps them: the count behind each one
 is worth hovering for.</p>
@@ -203,12 +212,13 @@ shown; only the contribution carries an absolute threshold.</p>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to <code><a href="https://bricenocenti.github.io/tabxplor/reference/tab_html.html" class="external-link">tab_html</a></code>, or to the console print method.</p></dd>
+<dd><p>Passed to <code><a href="https://bricenocenti.github.io/tabxplor/reference/tab_html.html" class="external-link">tab_html</a></code> or <code><a href="https://bricenocenti.github.io/tabxplor/reference/tab_md.html" class="external-link">tab_md</a></code>, or to
+the console print method.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>x</code> invisibly (or the rendered object, for html).</p>
+    <p><code>x</code> invisibly (or the rendered object, for html and markdown).</p>
     </div>
     <div class="section level2">
     <h2 id="the-footer">The footer<a class="anchor" aria-label="anchor" href="#the-footer"></a></h2>
@@ -217,8 +227,7 @@ shown; only the contribution carries an absolute threshold.</p>
 <p>The <strong>colour legend is tabxplor's, saying ggfacto's nouns</strong> — a factorial axis has no
 chi-squared, so <code><a href="https://bricenocenti.github.io/tabxplor/reference/set_legend_words.html" class="external-link">set_legend_words</a></code> re-states what the ladder grades and
 nothing else. It is therefore built at render, in the language and the palette of the call that
-prints it, with its coloured swatches, in all five media. <strong>Nothing to suppress</strong>: a call
-written by hand is just <code>interpret(res.mca) |&gt; tab_md(css = FALSE, print = FALSE)</code>.
+prints it, with its coloured swatches, in all five media: there is nothing to suppress.
 Under it, one plain line names each statistic the colours do <em>not</em> grade.</p>
     </div>
     <div class="section level2">

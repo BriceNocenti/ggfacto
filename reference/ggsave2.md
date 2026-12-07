@@ -27,19 +27,19 @@ ggsave2(
 
 - dir:
 
-  If saved as file, the directory in which to save the html widget.
-  Default to temporary directory. Set global option
-  `"ggfacto.export_dir"` with `link[base:options]{options}` to change
-  default directory.
+  The directory in which to save the file, created if needed. Default to
+  the temporary directory: write `dir = getwd()` for the working
+  directory, or set global option `"ggfacto.export_dir"` with
+  [`options`](https://rdrr.io/r/base/options.html).
 
 - name:
 
-  The name of the file to save.
+  The name of the file to save, with or without its extension.
 
 - xt:
 
-  The extension name, when saving as image (interactive graph will
-  always be .html).
+  The extension, i.e. the file format (`"png"`, `"svg"`, `"pdf"`...). An
+  extension written in `name` wins.
 
 - dpi:
 
@@ -51,11 +51,15 @@ ggsave2(
 
 - height:
 
-  The height in centimeters. By default, `width/1.41`.
+  The height in centimeters. By default, the graph's own ratio of height
+  to width (the axes keep the same scale), or `width / 1.42` for a plain
+  ggplot.
 
 - scale:
 
-  Fixed ratio between horizontal and vertical axes.
+  Multiplies the size of the text and the marks relative to the page, as
+  in [`ggsave()`](https://ggplot2.tidyverse.org/reference/ggsave.html):
+  above 1, everything looks smaller.
 
 - replace:
 
@@ -63,8 +67,10 @@ ggsave2(
 
 - open:
 
-  Should the resulting file be opened at once ?
+  Should the file be opened at once, in the system's image viewer, from
+  which it can be copied into a word processor ?
 
 ## Value
 
-Creates a file, and opens it in \`RStudio\` viewer, as a side effect.
+The plot, invisibly. Creates a file as a side effect, and prints its
+path.
