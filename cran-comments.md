@@ -1,11 +1,11 @@
 ## New version 0.5.1
 
-Patch update, shortly after 0.5.0: it fixes problems met in teaching with 0.5.0 during the following week (text too large in interactive graphs, overlapping labels, `ggsave2()` paths), with two small helper functions. Former code keeps working; only the column names of `clust_tab()` change, to those of `tabxplor::tab()`.
+Patch update, shortly after 0.5.0: it fixes problems met in teaching with 0.5.0 during the following week. Former code keeps working.
 
 ## Test environments
 * local WSL2 Ubuntu install, R 4.6.1
 
-* github Actions (PR merge) : <FILL>
+* github Actions (PR merge) : [https://github.com/BriceNocenti/ggfacto/actions/runs/47909072965](https://github.com/BriceNocenti/ggfacto/actions/runs/47909072965)
   - macOS, R-release
   - Microsoft Windows Server, R-release
   - Ubuntu Linux LTS, R-devel
@@ -14,7 +14,7 @@ Patch update, shortly after 0.5.0: it fixes problems met in teaching with 0.5.0 
 
 * win-builder (R-devel): <FILL>
 
-* rhub: <FILL>
+* rhub: [https://github.com/BriceNocenti/ggfacto/actions/runs/47909172008](https://github.com/BriceNocenti/ggfacto/actions/runs/47909172008)
   Platforms run: nold, atlas, mkl, donttest, ubuntu-next, ubuntu-release.
 
 ## R CMD check results
@@ -25,13 +25,13 @@ Patch update, shortly after 0.5.0: it fixes problems met in teaching with 0.5.0 
   - No Error, no Warning, no Note.
 
 * github Actions :
-  - <FILL>
+  - No Error, no Warning, no Note.
 
 * win-builder
   - <FILL>
 
 * rhub
-  - <FILL>
+  - No Error, no Warning, no Note.
 
 ## Downstream dependencies
 There are currently no downstream dependencies for this package.
