@@ -16,9 +16,13 @@
 #     split is also the seam a jamovi module keeps in its state.
 #   - The clusters are a column of the data frame, never an HCPC object, written back by
 #     to_data_rows() (R/model.R): aligned on the mutate() they are written in, else on the frame the
-#     analysis started from.
+#     analysis started from. Unnamed, they are "Cluster 1", "Cluster 2"..., in the session's
+#     language.
 #   - clust_tab() reads the analysis -- its active variables, weights and fitted rows -- so nothing
 #     is given twice. HCPC_tab() and a data frame given first are the former form, on one builder.
+#     Its columns are tab()'s own -- `row_var`, `levels`, the clusters under the user's column
+#     name, `Total` -- which formations_stat's get_clust() reads by name; HCPC_tab()'s keep their
+#     former names, `variables`, `lvs`, `clust`, `Ensemble`.
 # See: CLAUDE.md section ggfacto architecture > The FactoMineR contract, and
 #   dev/hierarchical_clustering.md for the design of the workflow and the options weighed.
 
@@ -71,8 +75,8 @@
 #' never reused. The last 20 trees are kept; `options(ggfacto.clust_cache = 50)` keeps more, and
 #' `options(ggfacto.clust_cache = 0)` none.
 #'
-#' @return A factor with the clusters, `"1"`, `"2"`, etc. or their `names`, numbered along the first
-#' axis and returned invisibly: a bare call only draws the tree. Inside \code{dplyr::mutate()}, it
+#' @return A factor with the clusters, `"Cluster 1"`, `"Cluster 2"`, etc. (in the session's
+#' language) or their `names`, numbered along the first axis and returned invisibly: a bare call only draws the tree. Inside \code{dplyr::mutate()}, it
 #' has one value per row of that data frame, and `NA` on the rows the analysis did not use (when it
 #' was made on a subset of the population). Outside \code{mutate()}, it has one value per row of the
 #' data frame the analysis started from. For a correspondence analysis, each row of the data frame
@@ -139,7 +143,7 @@ hierarchical_clust <- function(res, ncp, nb_clust = -1, tree = nb_clust == -1, c
   hc  <- cut_ward_tree(cached_ward_tree(pts$coord, pts$w, pts$groups), pts$coord, pts$w,
                        nb_clust, consol)
   if (tree) plot_clust_tree(hc, labels = inherits(res, "CA"), ncp = ncp)
-  clust <- if (is.null(names)) hc$clust else name_clusters(hc$clust, names)
+  clust <- name_clusters(hc$clust, names)
 
   # invisible: a bare call, made to look at the tree, must not print one cluster per individual
   if (inherits(res, "CA")) {
@@ -298,10 +302,13 @@ auto_nb_clust <- function(gain, n, d) {
   which.max(quot) + 2L
 }
 
-# The clusters renamed by `names`: positional, as in fct_recode() ("Name" = 1), or the other way
+# The clusters named: by `names`, positional as in fct_recode() ("Name" = 1), or the other way
 # round ("1" = "Name") when only that reading fits. The order of `nm` is the order of the levels.
 name_clusters <- function(clust, nm) {
   ids  <- levels(clust)
+  # DESIGN: unnamed, a cluster says what it is -- "Cluster 2", in the session's language -- where a
+  #   bare "2" read as a number in a table, a legend or a tooltip.
+  if (is.null(nm)) nm <- gettextf("Cluster %s", ids)
   from <- ids
   to   <- as.character(nm)
   keys <- names(nm)
@@ -403,7 +410,8 @@ clust_tree_caption <- function(k, between, ncp, lang = NULL) {
 #' default), percentages are coloured by their difference with the whole population, and means by
 #' their difference in standard deviations --- but not both in one table, which a single ladder
 #' cannot grade: there, means stay uncoloured, and `"ratio"` colours every row.
-#' @param row_tot The name of the row giving each cluster's share of the population.
+#' @param row_tot The name of the row giving each cluster's share of the population. By default,
+#' \dQuote{\% of population}, in the session's language.
 #' @param cleannames Set to \code{FALSE} to keep the level and cluster names as they are, prefix
 #' numbers like \code{"1-"} and text in parentheses included.
 #' @param ... Additional arguments to pass to \code{\link[tabxplor]{tab}}.
@@ -436,7 +444,7 @@ clust_tree_caption <- function(k, between, ncp, lang = NULL) {
 #'   dplyr::mutate(clust = hierarchical_clust(res.pca, ncp = 2, nb_clust = 3))
 #' clust_tab(res.pca, cars, clust)
 clust_tab <- function(res, data, clust, row_vars, pct = "col", excl = NA, color = "difference",
-                      row_tot = "% of population", cleannames = TRUE, ..., wt) {
+                      row_tot = NULL, cleannames = TRUE, ..., wt) {
   # The former form, a data frame first, binds to HCPC_tab()'s signature argument for argument.
   if (missing(res) || is.data.frame(res)) {
     call <- sys.call()
@@ -495,7 +503,7 @@ clust_tab <- function(res, data, clust, row_vars, pct = "col", excl = NA, color 
 #' @keywords internal
 #' @export
 HCPC_tab <- function(data, row_vars = character(), clust, wt, excl = NA,
-                     color = "difference", pct = "col", row_tot = "% of population",
+                     color = "difference", pct = "col", row_tot = NULL,
                      cleannames = TRUE, ...) {
   deprecated_fn("HCPC_tab", msg = str_c(
     "HCPC_tab() and clust_tab(data, ...) are deprecated: use clust_tab(res, data, clust)."))
@@ -505,23 +513,31 @@ HCPC_tab <- function(data, row_vars = character(), clust, wt, excl = NA,
   if (length(clust$name) == 0) stop("`clust` is required: the variable with the clusters.",
                                     call. = FALSE)
   clust_tab_build(clust$data, row_vars, clust$name, wt, excl, color, pct, row_tot, cleannames,
-                  ...)
+                  ..., former = TRUE)
 }
 
 # The table itself, from names alone -- the variables, the clusters and the weights as strings.
 # It is tabxplor's: a number enters as a MEAN column and is transposed into a mean row, a factor
 # needs no transposition at all.
 clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot, cleannames,
-                            ...) {
+                            ..., former = FALSE) {
+  if (is.null(row_tot)) row_tot <- gettext("% of population")
+  # WARNING: the clusters are tabulated under the name `clust` and given back their own name as
+  #   col_var at the end (tidy()). tabxplor <= 2.0.1 resolves a column named `k` inside a data.table
+  #   call (leaf_wide_pct()) and prints wrong weighted percentages -- `k` being a natural name for
+  #   clusters. Measured; on its roadmap.
+  clust_name <- clust
+  row_vars   <- setdiff(row_vars, clust)
   data <- data |>
     dplyr::select(tidyselect::all_of(row_vars), tidyselect::all_of(wt),
                   clust = tidyselect::all_of(clust)) |>
     dplyr::filter(!is.na(.data$clust))
+  clust <- "clust"
   # WARNING: the cluster names are cleaned HERE, once, for every block: the level rows and the
   #   population rows are two tab() calls, and names cleaned in one only would bind as two sets of
   #   columns ("1-Petit ecran" beside "Petit ecran").
-  if (cleannames) data$clust <- forcats::fct_relabel(as.factor(data$clust),
-                                                     ~ str_remove_all(., cleannames_condition()))
+  if (cleannames) data[[clust]] <- forcats::fct_relabel(as.factor(data[[clust]]),
+                                                       ~ str_remove_all(., cleannames_condition()))
 
   # A number is a mean row, unless `shape` asks tabxplor to cut it into levels.
   dots   <- list(...)
@@ -545,7 +561,8 @@ clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot
 
   blocks <- list()
   if (length(fct_vars) != 0) {
-    fct_tab <- tabxplor::tab(data, row_vars = tidyselect::all_of(fct_vars), col_vars = "clust",
+    fct_tab <- tabxplor::tab(data, row_vars = tidyselect::all_of(fct_vars),
+                             col_vars = tidyselect::all_of(clust),
                              wt = !!wt, pct = pct, tot = "col", na = "drop",
                              cleannames = cleannames, color = color, ...) |>
       dplyr::ungroup()
@@ -564,7 +581,8 @@ clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot
     blocks <- c(blocks, list(fct_tab))
   }
   if (length(num_vars) != 0) {
-    num_tab <- rlang::inject(tabxplor::tab(data, row_vars = "clust", col_vars = num_vars,
+    num_tab <- rlang::inject(tabxplor::tab(data, row_vars = tidyselect::all_of(clust),
+                                           col_vars = tidyselect::all_of(num_vars),
                                            wt = !!wt, na = "drop", color = color,
                                            !!!dots[setdiff(names(dots), "shape")])) |>
       tabxplor::tab_transpose(name = "levels") |>
@@ -576,7 +594,7 @@ clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot
   # their size -- so they come from their own one-variable table, transposed once. They are DISPLAY
   # rows (`row_kind`) with no comparison, and carry the table's own scale and colour measure: a
   # column claiming something else would reconcile BOTH away when bound.
-  pop_tab <- tabxplor::tab(data, row_vars = "clust", wt = !!wt, pct = "all") |>
+  pop_tab <- tabxplor::tab(data, row_vars = tidyselect::all_of(clust), wt = !!wt, pct = "all") |>
     tabxplor::tab_transpose(name = "levels")
   pop_tab   <- dplyr::filter(pop_tab, as.character(.data$levels) %in% c("pct", "n"))
   pop_kinds <- as.character(pop_tab$levels)          # "pct" / "n" -- already the row_kind vocabulary
@@ -595,10 +613,23 @@ clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot
       levels = forcats::fct_recode(factor(pop_kinds),
                                    !!!purrr::set_names(c("pct", "n"), c(row_tot, "n")))
     )
-  tidy <- function(x) {
+  # DESIGN: binding the blocks loses the label columns' tabxplor role, given back here as tab()
+  #   gives it: the variable heads its block and the levels column prints no header. The names
+  #   stay tabxplor's own, `Total` included, untranslated as every column name is; the clusters
+  #   take back their user's name, which tabxplor shows over their columns.
+  # WARNING: `former`, HCPC_tab()'s table keeps its former columns, `variables`, `lvs`, the
+  #   clusters under `clust`, `Ensemble`, which former code groups and selects by name.
+  tidy <- if (former) function(x) {
     x |>
       dplyr::mutate(dplyr::across(c("row_var", "levels"), ~ forcats::as_factor(as.character(.)))) |>
       dplyr::rename("variables" = "row_var", "lvs" = "levels", "Ensemble" = "Total")
+  } else function(x) {
+    x |>
+      dplyr::mutate(
+        row_var = tabxplor::new_lvl(forcats::as_factor(as.character(.data$row_var)), role = "var"),
+        levels  = tabxplor::new_lvl(forcats::as_factor(as.character(.data$levels)), role = "level"),
+        dplyr::across(where(~ tabxplor::is_fmt(.) && identical(tabxplor::get_col_var(.), "clust")),
+                      ~ tabxplor::set_col_var(., clust_name)))
   }
   # DESIGN: when every row is a mean (a PCA), the population goes UNDER the table: bound into it,
   #   its percentages would make each column `mixed`, which an additive ladder cannot grade.
@@ -608,7 +639,7 @@ clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot
   out <- purrr::reduce(blocks, dplyr::bind_rows) |>
     dplyr::filter(!str_detect(as.character(.data$levels), "Remove levels")) |>
     tidy() |>
-    dplyr::group_by(.data$variables)
+    dplyr::group_by(dplyr::across(1))
 
   # It joins the summary family by its return alone: one table, the format decided at print time.
   # No legend words: the colours grade a difference, which is exactly what tabxplor's own legend

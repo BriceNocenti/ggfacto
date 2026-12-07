@@ -26,16 +26,23 @@
 #     never graded, on any of the three: its 50 % rule is about a whole cloud, not about a cell.
 #   - THE THRESHOLD IS AN ARGUMENT, AND ITS LABEL FOLLOWS IT. `min_contrib` moves the filter; the
 #     summary row is "Above mean ctr", "All levels" or "Above 5%" accordingly, and in a CA -- which
-#     has two sets -- the margin's name leads it ("Rows: above mean ctr"). A label naming a set
-#     it does not total is the one thing this table must never do.
+#     has two sets, its margins -- the margin leads it ("Rows: above mean ctr"), each level sitting
+#     under its own variable. A label naming a set it does not total is the one thing this table
+#     must never do.
 #   - THE COLOUR LEGEND IS TABXPLOR'S, SAYING GGFACTO'S NOUNS. `set_legend_words()` re-states what
 #     the ladder grades -- a factorial axis has no chi-squared -- and changes nothing else, so the
 #     sentence is built at render, coloured, in the palette and register of the medium that prints
 #     it. Under it, one plain glossary line per statistic the colours do NOT grade.
 #   - WHAT IS TRANSLATED IS PROSE, NEVER A NAME (R/i18n.R): the legend's words, the glossary, the
-#     axis heading, the summary row's label, "Rows"/"Columns"/"Total". A column name or a `col_var`
-#     becomes the tibble's own name -- "coord_Axe 1" -- and one that changed with the language could
-#     not be indexed.
+#     axis heading ("Axe 2 (19.1 %)"), the summary row's label, "Rows"/"Columns"/"Total". A column
+#     name becomes the tibble's own name -- "coord_Axe 1", "Positive_levels" -- and one that changed
+#     with the language could not be indexed: a column is SHOWN in words (gda_labels()) when it
+#     prints, its name kept.
+#   - An axis turned by reverse_axes() swaps its sides here as on the graph: the coordinates are
+#     negated before the poles are split.
+#   - A level is printed as the graph prints it, its numbering prefix ("1-") cleaned off by the
+#     graphs' own clean_levels() (`cleannames = TRUE`): tabxplor's option acts when tab() BUILDS a
+#     table, and interpret() builds its own.
 #   - A COLUMN IS NAMED `<statistic>_<col_var>`, and tabxplor strips the suffix at export
 #     (tab_col_var_header): the tibble keeps unique names one can index, and html, markdown and Excel
 #     show a bare `coord` under an `Axe 1` span.
@@ -52,11 +59,14 @@
 #' only how it is \emph{shown}:
 #'
 #' \code{options(tabxplor.print = "html")} draws it with \code{\link[tabxplor]{tab_html}}: the
-#' Viewer pane in RStudio/Positron, a real html table when knitted. The default, \code{"console"},
-#' prints the plain \code{tabxplor} grid. It is the same option that governs an ordinary crosstab
-#' --- one to set, once, at the top of a script --- and it is read at print time, so it can be set
-#' after the table is built. For a text file or a language model, pipe the table into
-#' \code{\link[tabxplor]{tab_md}} explicitly. An html summary of \emph{axes} carries no hover
+#' Viewer pane in RStudio/Positron, a real html table when knitted. \code{"md"} writes it in
+#' markdown with \code{\link[tabxplor]{tab_md}}, for a text file or a language model. The default,
+#' \code{"console"}, prints the plain \code{tabxplor} grid. It is the same option that governs an
+#' ordinary crosstab --- one to set, once, at the top of a script --- and it is read at print time,
+#' so it can be set after the table is built. Printed, a summary shows its columns in words
+#' (\emph{Positive side}, \emph{eigenvalue}); a direct call to \code{tab_md()}, \code{tab_html()}
+#' or \code{tab_xl()} shows their names (\code{Positive_levels}, \code{eigenvalue}), which are the
+#' same in every language. An html summary of \emph{axes} carries no hover
 #' tooltip --- every figure one would reveal already has a column of its own --- while
 #' \code{\link{clust_tab}}, being a crosstab of percentages, keeps them: the count behind each one
 #' is worth hovering for.
@@ -99,8 +109,7 @@
 #' The \strong{colour legend is tabxplor's, saying ggfacto's nouns} --- a factorial axis has no
 #' chi-squared, so \code{\link[tabxplor]{set_legend_words}} re-states what the ladder grades and
 #' nothing else. It is therefore built at render, in the language and the palette of the call that
-#' prints it, with its coloured swatches, in all five media. \strong{Nothing to suppress}: a call
-#' written by hand is just \code{interpret(res.mca) |> tab_md(css = FALSE, print = FALSE)}.
+#' prints it, with its coloured swatches, in all five media: there is nothing to suppress.
 #' Under it, one plain line names each statistic the colours do \emph{not} grade.
 #'
 #' @section After a dplyr verb:
@@ -125,13 +134,13 @@ NULL
 #' @keywords internal
 #' @noRd
 gda_summary <- function(tabs, footer = NULL, glossary = character(), var_names = NULL,
-                        words = NULL, tooltips = FALSE) {
+                        words = NULL, tooltips = FALSE, labels = gda_labels()) {
   if (!is.null(words))  tabs <- do.call(tabxplor::set_legend_words, c(list(tabs), words))
   if (length(glossary)) tabs <- tabxplor::set_subtext(tabs, glossary)
   # DESIGN: the one setter of a summary's footer -- the eigenvalues of an axes summary, the
   #   population of an all-mean cluster table -- since set_footer_tabs() replaces what is there.
   if (!is.null(footer)) tabs <- tabxplor::set_footer_tabs(tabs, list(footer))
-  attr(tabs, "ggfacto_render") <- list(var_names = var_names, tooltips = tooltips)
+  attr(tabs, "ggfacto_render") <- list(var_names = var_names, tooltips = tooltips, labels = labels)
   class(tabs) <- unique(c("ggfacto_summary", class(tabs)))
   tabs
 }
@@ -139,9 +148,31 @@ gda_summary <- function(tabs, footer = NULL, glossary = character(), var_names =
 #' @keywords internal
 #' @noRd
 gda_plain <- function(x) {
+  labels <- attr(x, "ggfacto_render")$labels
   class(x) <- setdiff(class(x), "ggfacto_summary")
+  relabel <- function(t) {
+    hit <- names(t) %in% names(labels)
+    if (any(hit)) names(t)[hit] <- unname(labels[names(t)[hit]])
+    t
+  }
+  x <- relabel(x)
+  ft <- tabxplor::get_footer_tabs(x)
+  if (length(ft)) x <- tabxplor::set_footer_tabs(x, lapply(ft, relabel))
   x
 }
+
+# The words a summary's columns are SHOWN with, in the language of the build: a column NAME is never
+# translated -- `tab$Positive_levels` must index whatever the language -- so the names stay, and
+# gda_plain() puts these in their place when the table prints, footer included.
+# WARNING: the level columns say their SIDE. The html renders no span over the contribution columns,
+#   so their header is the only place a reader learns which side is the positive one.
+#' @keywords internal
+#' @noRd
+gda_labels <- function() c(
+  "Positive_levels"          = gettext("Positive side"),
+  "Negative_levels"          = gettext("Negative side"),
+  "eigenvalue"               = gettext("eigenvalue"),
+  "Benzecri's modified rate" = gettext("Benzecri's modified rate"))
 
 # THE one reading of options(tabxplor.print) for a summary -- the three media tabxplor's own router
 # names: "html" (with "kable", its pre-2.0.0 synonym), "md", or the console. There is no ggfacto
@@ -158,15 +189,23 @@ gda_medium <- function() {
          html = , kable = "html", md = "md", "console")
 }
 
-# The ONE html render, so print and knit_print cannot drift on the options only ggfacto knows.
+# The ONE render of the two media with options only ggfacto knows, so print and knit_print cannot
+# drift on them. It returns tabxplor's rendered object, which knows how to print and to knit itself.
 # Nothing to suppress in the footer -- the colour legend is tabxplor's, saying ggfacto's words.
+# DESIGN: `var_names` rides BOTH media: an axes summary shows its row variable (the axis) and no
+#   col_var span, which over a lone contribution column would repeat its side's name -- and in md,
+#   where it cannot wrap, tabxplor shortens "Pole negatif" after "Pole positif" by their prefix.
 # DESIGN: an AXIS SUMMARY carries no tooltip -- every figure it hides already has a column of its
 #   own, so the hover would repeat the row. A CLUSTER description is an ordinary crosstab of
 #   percentages, and the count behind each one is worth hovering for: clust_tab() asks for them.
 #' @keywords internal
 #' @noRd
-gda_render <- function(x, ...) {
+gda_render <- function(x, medium = "html", ...) {
   o <- attr(x, "ggfacto_render")                  # NULL on a plain table: `$` then gives NULL
+  if (identical(medium, "md")) {
+    args <- utils::modifyList(list(var_names = o$var_names, print = FALSE), rlang::list2(...))
+    return(do.call(tabxplor::tab_md, c(list(gda_plain(x)), args)))
+  }
   args <- utils::modifyList(list(var_names = o$var_names, tooltips = isTRUE(o$tooltips)),
                             rlang::list2(...))
   do.call(tabxplor::tab_html, c(list(gda_plain(x)), args))
@@ -174,20 +213,20 @@ gda_render <- function(x, ...) {
 
 #' @method print ggfacto_summary
 #' @param x A table returned by one of the functions of [ggfacto_summary].
-#' @param ... Passed to \code{\link[tabxplor]{tab_html}}, or to the console print method.
-#' @return \code{x} invisibly (or the rendered object, for html).
+#' @param ... Passed to \code{\link[tabxplor]{tab_html}} or \code{\link[tabxplor]{tab_md}}, or to
+#' the console print method.
+#' @return \code{x} invisibly (or the rendered object, for html and markdown).
 #' @rdname ggfacto_summary
 #' @export
 print.ggfacto_summary <- function(x, ...) {
   medium <- gda_medium()
-  if (identical(medium, "html")) {
-    out <- gda_render(x, ...)
+  if (!identical(medium, "console")) {
+    out <- gda_render(x, medium, ...)
     print(out)
     return(invisible(out))
   }
   # The medium is STATED for the delegated call, never left to be re-read: `library(ggfacto)` alone
-  # leaves the option unset (see gda_medium()). Console and markdown both delegate -- only html has
-  # arguments of its own, which is why it is the one branch here.
+  # leaves the option unset (see gda_medium()).
   withr::with_options(list(tabxplor.print = medium), print(gda_plain(x), ...))
   invisible(x)
 }
@@ -197,7 +236,7 @@ print.ggfacto_summary <- function(x, ...) {
 #' @noRd
 knit_print.ggfacto_summary <- function(x, ...) {
   medium <- gda_medium()
-  if (identical(medium, "html")) return(knitr::knit_print(gda_render(x)))
+  if (!identical(medium, "console")) return(knitr::knit_print(gda_render(x, medium)))
   withr::with_options(list(tabxplor.print = medium),
                       knitr::knit_print(gda_plain(x), ...))
 }
@@ -296,8 +335,8 @@ gda_eig_tab <- function(eig, n_ind, mrv = NULL, n_axes = 8L, n_total = NULL, col
     m <- rep(NA_real_, n)
     m[seq_len(min(n, length(mrv)))] <- as.numeric(mrv)[seq_len(min(n, length(mrv)))]
     cm <- cumsum(ifelse(is.na(m), 0, m)) * ifelse(is.na(m), NA, 1)
-    out[["Benzecri's modified rate"]] <- pctf(pick(m),  "Benzecri")
-    out[["cumul. mod."]]              <- pctf(pick(cm), "Benzecri")
+    out[["Benzecri's modified rate"]] <- pctf(pick(m),  gettext("Benzecri"))
+    out[["cumul. mod."]]              <- pctf(pick(cm), gettext("Benzecri"))
   }
 
   # DESIGN: the Total row is the WHOLE CLOUD -- the axes shown plus those the ellipsis counts, which
@@ -321,10 +360,10 @@ gda_eig_tab <- function(eig, n_ind, mrv = NULL, n_axes = 8L, n_total = NULL, col
     # `eig` HOLDS, so its column sums to 1 whatever the truncation -- truncation moves each RATE.
     tot[["Benzecri's modified rate"]] <- tabxplor::fmt(
       n = n_ind, scale = "level_pct", pct_type = "col", pct = 1, row_kind = "total",
-      col_var = "Benzecri", color = "no", digits = 1L)
+      col_var = gettext("Benzecri"), color = "no", digits = 1L)
     tot[["cumul. mod."]] <- tabxplor::fmt(
       n = n_ind, scale = "level_pct", pct_type = "col", pct = NA_real_, row_kind = "total",
-      col_var = "Benzecri", color = "no", digits = 1L)
+      col_var = gettext("Benzecri"), color = "no", digits = 1L)
   }
 
   out <- dplyr::bind_rows(out, tot)
@@ -385,7 +424,9 @@ eig_tab_of <- function(res, n_axes = 8L, color = TRUE, model = NULL) {
 #' res.mca <- multiple_correspondence_analysis(tea, 1:18)
 #' eigenvalues(res.mca)
 eigenvalues <- function(res, n_axes = 8L, color = TRUE, lang = NULL) {
-  with_gda_lang(lang, function(lg) eig_tab_of(res, n_axes = n_axes, color = color))
+  # DESIGN: a summary like interpret()'s, so it prints its columns in the language it was built in,
+  #   and carries no tooltip -- tabxplor's own would repeat the count, the same in every cell.
+  with_gda_lang(lang, function(lg) gda_summary(eig_tab_of(res, n_axes = n_axes, color = color)))
 }
 
 
@@ -548,24 +589,28 @@ gda_poles_tab <- function(packed, axis_label, group_name, n_ind, eig_tab,
     forcats::as_factor(dplyr::if_else(packed$first, packed$group, "")), role = "level")
   if (contrib) out[["contrib"]] <- plain_col(packed$contrib, group_name)
 
+  # The sides are `col_var`s, which head their columns and are part of no column name: prose, so
+  # translated. The level columns keep their names, shown in words by gda_labels().
+  pos <- gettext("Positive side")
+  neg <- gettext("Negative side")
   # WARNING: "" and never NA -- a character NA renders as the literal string "NA".
   if (complete) {
     out[["Positive_levels"]] <- blank(packed$pos_lv)
-    out[["ctr"]]             <- ctr_col(packed$pos_ctr, "Positive")
-    out[["coord"]]           <- coord_col(packed$pos_cd, "Positive")
-    out[["cos2"]]            <- cos2_col(packed$pos_cos2, "Positive")
+    out[["ctr"]]             <- ctr_col(packed$pos_ctr, pos)
+    out[["coord"]]           <- coord_col(packed$pos_cd, pos)
+    out[["cos2"]]            <- cos2_col(packed$pos_cos2, pos)
     out[["Negative_levels"]] <- blank(packed$neg_lv)
-    out[["ctr "]]            <- ctr_col(packed$neg_ctr, "Negative", sign = -1)
-    out[["coord "]]          <- coord_col(packed$neg_cd, "Negative")
-    out[["cos2 "]]           <- cos2_col(packed$neg_cos2, "Negative")
-    out[["spread"]]          <- plain_col(packed$spread, "Spread")
+    out[["ctr "]]            <- ctr_col(packed$neg_ctr, neg, sign = -1)
+    out[["coord "]]          <- coord_col(packed$neg_cd, neg)
+    out[["cos2 "]]           <- cos2_col(packed$neg_cos2, neg)
+    out[["spread"]]          <- plain_col(packed$spread, gettext("Spread"))
   } else {
     # the two contribution columns are named with two and three spaces, so that they print
     # header-less beside the level they belong to
     out[["Positive_levels"]] <- blank(packed$pos_lv)
-    out[["  "]]              <- ctr_col(packed$pos_ctr, "Positive")
+    out[["  "]]              <- ctr_col(packed$pos_ctr, pos)
     out[["Negative_levels"]] <- blank(packed$neg_lv)
-    out[["   "]]             <- ctr_col(packed$neg_ctr, "Negative", sign = -1)
+    out[["   "]]             <- ctr_col(packed$neg_ctr, neg, sign = -1)
   }
 
   # DESIGN: `render_extras$n = "no"`, or tabxplor materialises a synthetic empty base-count column
@@ -691,10 +736,9 @@ mca_interpret_data <- function(m, axes) {
 #' \code{\link{correspondence_analysis}} or \code{\link{principal_component_analysis}} (or with
 #' \code{FactoMineR::MCA()}, \code{CA()} or \code{PCA()}, or \code{GDAtools::speMCA()} or
 #' \code{csMCA()}).
-#' @param ... The arguments below. A correspondence analysis takes one more, `vars`: the two
-#' margins' names, as in `vars = c("CSER", "PR2017")`. By default, the names
-#' \code{\link{correspondence_analysis}} kept; after a bare \code{FactoMineR::CA()}, which keeps
-#' none, the table says \dQuote{Rows} and \dQuote{Columns}.
+#' @param ... The arguments below. A correspondence analysis takes one more, `vars`: the words
+#' its two margins are named with in the summary rows, as in `vars = c("Schools", "Fathers")`.
+#' By default, \dQuote{Rows} and \dQuote{Columns}; each level is listed under its own variable.
 #' @param res.mca,res.pca The analysis, for `mca_interpret()` and `pca_interpret()`.
 #' @param axes The axes to interpret, as an integer vector. By default the first three, whatever the
 #' analysis (fewer when it has fewer).
@@ -710,6 +754,12 @@ mca_interpret_data <- function(m, axes) {
 #' @param n_axes How many axes the eigenvalue table prints. When some are left out, an ellipsis
 #' row states how many the cloud has.
 #' @param lang \code{NULL} (the session's language), \code{"en"} or \code{"fr"}.
+#' @param cleannames For an MCA or a CA, the levels are printed as the graph prints them: without a
+#' numbering prefix (\code{"1-"}) or text in parentheses. Set to \code{FALSE} to keep their names
+#' as they are.
+#' @param axes_reverse The numbers of the axes whose positive and negative sides change places. By
+#' default, the axes turned by \code{\link{reverse_axes}} on the analysis, as on its graph; `FALSE`
+#' for none.
 #' @param type Deprecated. The output format is now \code{options(tabxplor.print)}, or an explicit
 #' \code{\link[tabxplor]{tab_md}} / \code{\link[tabxplor]{tab_html}} call --- see
 #' [ggfacto_summary].
@@ -772,6 +822,8 @@ mca_interpret <- function(res.mca,
                           eig = TRUE,
                           n_axes = 8L,
                           lang = NULL,
+                          axes_reverse = NULL,
+                          cleannames = TRUE,
                           type = NULL,
                           spread = NULL) {
   # DESIGN: three axes by default, as for a CA and a PCA: one table to read, whatever the analysis.
@@ -783,59 +835,57 @@ mca_interpret <- function(res.mca,
   with_gda_lang(lang, function(lg) {
 
   long   <- mca_interpret_data(model, axes)
+  long$level <- clean_levels(long$level, cleannames)
+  long$coord <- long$coord * axes_sign(res.mca, long$axis, axes_reverse)
   packed <- gda_poles(long, min_contrib)
 
-  mrv     <- benzecri_mrv(res.mca)
   eig_tab <- eig_tab_of(res.mca, n_axes = n_axes, color = color, model = model)
 
-  # The axis heading states the raw eigenvalue percentage AND Benzecri's modified rate, which is the
-  # number that corrects it -- an MCA's raw percentages understate the first axes badly. An axis
-  # below the 1/Q cutoff has no modified rate, and simply does not get the clause.
-  m     <- mrv[as.integer(packed$axis)]
-  label <- ifelse(is.na(m),
-                  gettextf("Axe %s: %s%% of variance", packed$axis, gda_num(packed$pct, lg)),
-                  gettextf("Axe %s: %s%% of variance (mod. %s%%)",
-                           packed$axis, gda_num(packed$pct, lg), round(m)))
-  label <- paste0(label, axis_name_clause(res.mca, packed$axis))
-
-  gda_poles_tab(packed, axis_label = label, group_name = "Question",
+  gda_poles_tab(packed, axis_label = axis_heading(res.mca, packed, lg), group_name = "Question",
                 n_ind = model$n,
                 eig_tab = if (eig) eig_tab, contrib = TRUE, complete = complete, color = color)
   })
 }
 
 
-# The name name_axes() gave an axis, after a dash, for its heading -- nothing when it has none.
-# DESIGN: the heading is a factor level, i.e. prose, so it can carry the user's words; a PCA's axes
-#   are `col_var`s, part of the column names, and keep their bare number.
+# The heading of an axis, "Axe 2 (19.1 %)", then the name name_axes() gave it, after a dash.
+# DESIGN: short, since the eigenvalue table under it says what the percentage is (and an MCA's
+#   modified rate). The heading is a factor level, i.e. prose, so it can carry the user's words; a
+#   PCA's axes are `col_var`s, part of the column names, and keep their bare number.
 #' @keywords internal
 #' @noRd
-axis_name_clause <- function(res, axis) {
-  nm <- as.character(res$axes_names)[as.integer(axis)]
-  ifelse(!is.na(nm) & nzchar(nm), paste0(" \u2014 ", nm), "")
+axis_heading <- function(res, packed, lg) {
+  nm <- as.character(res$axes_names)[as.integer(packed$axis)]
+  paste0(gettextf("Axe %s (%s%%)", packed$axis, gda_num(packed$pct, lg)),
+         ifelse(!is.na(nm) & nzchar(nm), paste0(" \u2014 ", nm), ""))
 }
 
 
 # === SECTION: simple correspondence analysis ======================================================
 
-# res.ca -> one row per (axis, point), the ROWS and the COLUMNS as two sets: each margin's
+# res.ca -> one row per (axis, active point), the ROWS and the COLUMNS as two sets: each margin's
 # contributions sum to 100 % per axis over a different number of points, so each has its own mean.
+# `set` is the margin, named by `sets`; `group` is each level's own VARIABLE, read by position by
+# ca_model(), so a juxtaposed table (`partyid + race`) reads as an MCA's questions do.
 #' @keywords internal
 #' @noRd
-ca_interpret_data <- function(res.ca, axes, var_names) {
-  one <- function(side, nm) {
-    p  <- res.ca[[side]]
-    lv <- rownames(p$coord)
-    mg <- if (side == "row") res.ca$call$marge.row else res.ca$call$marge.col
+ca_interpret_data <- function(res.ca, axes, sets, groups = NULL) {
+  cm <- ca_model(res.ca)
+  one <- function(side, k) {
+    p   <- res.ca[[side]]
+    mg  <- cm[[if (side == "row") "rows" else "cols"]]
+    act <- !mg$sup
+    grp <- if (is.null(groups)) mg$var[act] else rep(groups[[k]], sum(act))
+    fk  <- if (side == "row") res.ca$call$marge.row else res.ca$call$marge.col
     purrr::map_dfr(axes, function(a) tibble::tibble(
-      axis = as.character(a), group = nm, level = lv,
-      coord = p$coord[, a], ctr = p$contrib[, a], cos2 = p$cos2[, a],
-      fk = unname(mg[seq_along(lv)]),
+      axis = as.character(a), set = sets[[k]], group = grp, level = mg$lvs[act],
+      coord = as.matrix(p$coord)[, a], ctr = as.matrix(p$contrib)[, a],
+      cos2 = as.matrix(p$cos2)[, a], fk = unname(fk[seq_len(sum(act))]),
       eig = res.ca$eig[a, 1], pct = round(res.ca$eig[a, 2], 1)))
   }
-  out <- dplyr::bind_rows(one("row", var_names[[1]]), one("col", var_names[[2]]))
-  # `set` IS the group here, and its factor order is the order the two blocks print in.
-  dplyr::mutate(out, set = factor(.data$group, levels = var_names))
+  out <- dplyr::bind_rows(one("row", 1L), one("col", 2L))
+  # the factor order of `set` is the order its two blocks print in
+  dplyr::mutate(out, set = factor(.data$set, levels = sets))
 }
 
 
@@ -846,28 +896,39 @@ ca_interpret_data <- function(res.ca, axes, var_names) {
 #' @keywords internal
 #' @noRd
 ca_interpret <- function(res.ca, axes = 1:3, complete = FALSE, min_contrib = NULL,
-                         vars = NULL, color = TRUE, eig = TRUE, n_axes = 8L, lang = NULL) {
+                         vars = NULL, color = TRUE, eig = TRUE, n_axes = 8L, lang = NULL,
+                         axes_reverse = NULL, cleannames = TRUE) {
   with_gda_lang(lang, function(lg) {
+  # DESIGN: the two sets are the MARGINS, "Rows" and "Columns" (or the names `vars` gives), so the
+  #   summary row reads "Rows: above mean ctr" and does not repeat the variable printed above it;
+  #   each level is grouped under its own variable, which ca_model() reads off `res$source`.
   # WARNING: FactoMineR::CA() drops `names(dimnames())` from every matrix it keeps; only
-  #   correspondence_analysis() writes them back on `call$X`. Without either, the two words that are
-  #   always true.
-  act <- res.ca$source$active
-  nm <- as.character(if (!is.null(vars)) vars else if (!is.null(act)) {
-    c(str_c(act$rows, collapse = " + "), str_c(act$cols, collapse = " + "))
-  } else names(dimnames(res.ca$call$X)))
-  if (length(nm) != 2L || !all(nzchar(nm)) || anyNA(nm)) nm <- c(gettext("Rows"), gettext("Columns"))
+  #   correspondence_analysis() writes them back on `call$X`. A bare CA groups each margin under
+  #   those names, if any, else under the margin's word.
+  sets <- c(gettext("Rows"), gettext("Columns"))
+  if (!is.null(vars)) {
+    vars <- as.character(vars)
+    if (length(vars) != 2L || !all(nzchar(vars)) || anyNA(vars)) stop(
+      "`vars` names the two margins: `vars = c(\"rows\", \"columns\")`.", call. = FALSE)
+    sets <- vars
+  }
+  groups <- NULL
+  if (is.null(res.ca$source)) {
+    nm <- names(dimnames(res.ca$call$X))
+    groups <- if (length(nm) == 2L && all(nzchar(nm)) && !anyNA(nm)) nm else sets
+  }
 
   axes   <- axes[axes <= nrow(res.ca$eig)]
-  long   <- ca_interpret_data(res.ca, axes, nm)
+  long   <- ca_interpret_data(res.ca, axes, sets, groups)
+  long$level <- clean_levels(long$level, cleannames)
+  long$coord <- long$coord * axes_sign(res.ca, long$axis, axes_reverse)
   packed <- gda_poles(long, min_contrib)
 
   # the ACTIVE table: `Xtot` also holds the supplementary rows and columns
   n_ind   <- round(sum(res.ca$call$X))
   eig_tab <- eig_tab_of(res.ca, n_axes = n_axes, color = color)
-  label   <- paste0(gettextf("Axe %s: %s%% of variance", packed$axis, gda_num(packed$pct, lg)),
-                    axis_name_clause(res.ca, packed$axis))
-
-  gda_poles_tab(packed, axis_label = label, group_name = "Variable", n_ind = n_ind,
+  gda_poles_tab(packed, axis_label = axis_heading(res.ca, packed, lg), group_name = "Variable",
+                n_ind = n_ind,
                 eig_tab = if (eig) eig_tab,
                 contrib = FALSE, complete = complete, color = color)
   })
@@ -879,7 +940,7 @@ ca_interpret <- function(res.ca, axes = 1:3, complete = FALSE, min_contrib = NUL
 #' @rdname interpret
 #' @export
 pca_interpret <- function(res.pca, axes = 1:3, color = TRUE, eig = TRUE, n_axes = 8L,
-                          lang = NULL) {
+                          lang = NULL, axes_reverse = NULL) {
   with_gda_lang(lang, function(lg) {
   n_acp <- nrow(res.pca$ind$coord)
   axes  <- axes[axes <= nrow(res.pca$eig)]
@@ -935,10 +996,11 @@ pca_interpret <- function(res.pca, axes = 1:3, color = TRUE, eig = TRUE, n_axes 
     # says so, and its ladder (0.1 / 0.2 / 0.4 / 0.8 SD) then makes the colour's INTENSITY the size
     # of the coordinate. `var = 1` because a PCA axis is already standardized -- and because under
     # scale.unit the coordinate is a correlation, the ladder reads it end to end.
+    coord <- res.pca$var$coord[, a] * axes_sign(res.pca, a, axes_reverse)
     out[[paste0("coord_", cv)]] <- tabxplor::fmt(
       n = nn, scale = "mean_diff",
-      mean = pad(res.pca$var$coord[, a]),
-      diff = ifelse(is_tot, 0, pad(res.pca$var$coord[, a])), var = 1,
+      mean = pad(coord),
+      diff = ifelse(is_tot, 0, pad(coord)), var = 1,
       row_kind = kind, in_refrow = is_tot, ref = "tot",
       col_var = cv, color = if (color) "difference" else "no", digits = 2L)
 

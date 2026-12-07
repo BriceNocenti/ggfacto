@@ -21,6 +21,8 @@ ggfacto(
   text_size = 3.5,
   size_scale_max = NULL,
   lang = NULL,
+  ordered_path = c("sup", "all", "none"),
+  seed = 1,
   interactive = FALSE,
   ...
 )
@@ -45,7 +47,8 @@ margin (`clust = hierarchical_clust(res, ncp = 2, nb_clust = 4)`).}
 
 \item{axes}{The axes to draw, as a numeric vector of length 2.}
 
-\item{axes_reverse}{`1` to invert left and right, `2` to invert up and down, `1:2` for both.}
+\item{axes_reverse}{`1` to invert left and right, `2` to invert up and down, `1:2` for both.
+By default, the axes turned by \code{\link{reverse_axes}} on the analysis; `FALSE` for none.}
 
 \item{type}{How the levels are drawn: \code{"text"}, \code{"labels"} or \code{"points"}, and
 \code{"facets"} for one graph per level of the first supplementary variable (MCA, PCA). By
@@ -64,13 +67,24 @@ each level of the first supplementary variable: \code{0.5} holds half of them.}
 
 \item{xlim, ylim}{Horizontal and vertical limits, as numeric vectors of length 2.}
 
-\item{text_size}{Size of text.}
+\item{text_size}{Size of text, in mm on the page the graph is drawn on: an image keeps it at
+its own width, an interactive graph is laid out on a 21 cm page (see \code{\link{ggi}}).}
 
 \item{size_scale_max}{The size of the largest point. By default, computed from the spread of the
 weights of the points drawn.}
 
 \item{lang}{\code{NULL} (the session's language), \code{"en"} or \code{"fr"}: the language of
 the tooltips and of the axis titles.}
+
+\item{ordered_path}{Joins the levels of each \code{ordered} factor in their order, with a thin
+dotted line in the variable's colour, to see whether it keeps its order along an axis:
+\code{"sup"} (the default) for the supplementary variables, \code{"all"} for the active ones too,
+\code{"none"} for none. A variable is joined when it is an ordered factor: make it one with
+\code{dplyr::mutate(data, dplyr::across(c(AGE, DIPLOMA), as.ordered))}, or remove the class with
+\code{factor(x, ordered = FALSE)}.}
+
+\item{seed}{The seed of the names' layout: a graph is always laid out the same. When names
+still overlap, or lie far from their points, try another one (\code{seed = 2}, \code{3}...).}
 
 \item{interactive}{Set to \code{TRUE} to get the interactive graph at once, as
 \code{\link{ggi}} makes it. By default, a \pkg{ggplot2} graph, to which elements can be added
@@ -116,6 +130,15 @@ res.mca <- multiple_correspondence_analysis(tea, 1:18)
 tea <- tea |>
   dplyr::mutate(clust = hierarchical_clust(res.mca, ncp = 3, nb_clust = 5))
 ggfacto(res.mca, tea, sup_vars = SPC, clust = clust, interactive = TRUE)
+
+# the levels of an ordered factor are joined in their order: does age follow the axes?
+# (renamed first: a level name opening on "15-" would lose it, read as a numbering prefix)
+tea <- tea |>
+  dplyr::mutate(age_Q = forcats::fct_recode(
+    age_Q, "15 to 24" = "15-24", "25 to 34" = "25-34", "35 to 44" = "35-44",
+    "45 to 59" = "45-59", "60 and over" = "+60"
+  ) |> as.ordered())
+ggfacto(res.mca, tea, sup_vars = c(SPC, age_Q))
 
 gss <- forcats::gss_cat |>
   dplyr::filter(!relig \%in\% c("No answer", "Don't know", "Not applicable"),

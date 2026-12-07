@@ -109,10 +109,10 @@ str_extract <- function(string, pattern) {
   out
 }
 
-# DESIGN: padding aligns tooltip numbers under a monospace font, so it must be exact.
-# formatC() cannot do either thing needed here: it errors on a vector `width` (used with a
-# per-row max_length column) and cannot pad with anything but " " or "0" (callers pad "@").
-# strrep() is vectorised over both. Like str_pad(), this never truncates.
+# DESIGN: padding lines up a few tooltip lines (the contributions, a PCA arrow's coordinates, the 3D
+# PCA's), so it must be exact; a tooltip BODY is a table and needs none. formatC() cannot do what is
+# needed here: it errors on a vector `width` (used with a per-row max_length column). strrep() is
+# vectorised over both arguments. Like str_pad(), this never truncates.
 #' @keywords internal
 str_pad <- function(string, width, side = c("left", "right", "both"), pad = " ") {
   side   <- match.arg(side)

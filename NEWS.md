@@ -1,3 +1,10 @@
+# ggfacto 0.5.1
+
+* Interactive graphs show tooltips on click (`ggi(tooltips = "hover")` for the hover), with buttons to hide each kind of element; their text has the same size as in an image.
+* New `reverse_axes()` and `suggest_lims()`.
+* `clust_tab()` names its columns as `tab()` does: `row_var`, `levels`, `Total`.
+* Fixed: overlapping labels of active and supplementary categories; `ggsave2()` with a dot in the directory path.
+
 # ggfacto 0.5.0
 
 * `correspondence_analysis()`: new `active_vars` (juxtaposed tables) and `sup_levels`.

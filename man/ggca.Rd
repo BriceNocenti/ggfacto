@@ -42,7 +42,9 @@ ggca(
   scale_color_dark = material_colors_dark(),
   get_data = FALSE,
   proj = NULL,
-  lang = NULL
+  lang = NULL,
+  ordered_path = c("sup", "all", "none"),
+  seed = 1
 )
 }
 \arguments{
@@ -56,7 +58,8 @@ ggca(
 \item{xlim, ylim}{Horizontal and vertical axes limits, as double vectors of length 2.}
 
 \item{out_lims_move}{When \code{TRUE}, the levels outside \code{xlim} or \code{ylim} are moved
-to the edges of the graph rather than left out.}
+to the edges of the graph rather than left out, each with an arrow pointing to where it really
+lies. \code{\link{suggest_lims}} proposes the limits.}
 
 \item{type}{How the levels are printed: \code{"points"} (coloured points with their names),
 \code{"text"} (coloured names) or \code{"labels"} (coloured labels).}
@@ -105,7 +108,8 @@ out.}
 
 \item{axes_names}{Names of all the axes (not just the two selected ones), as a character vector.}
 
-\item{axes_reverse}{`1` to invert left and right, `2` to invert up and down, `1:2` for both.}
+\item{axes_reverse}{`1` to invert left and right, `2` to invert up and down, `1:2` for both.
+By default, the axes turned by \code{\link{reverse_axes}} on the analysis; `FALSE` for none.}
 
 \item{actives_in_bold}{Set the active levels in bold font.}
 
@@ -126,6 +130,18 @@ or the graph writes them (case is ignored), as in `proj = c("HEC", "ENS Ulm")`, 
 for all of them. By default, none.}
 
 \item{lang}{\code{NULL} (the session's language), \code{"en"} or \code{"fr"}.}
+
+\item{ordered_path}{Joins the levels of each \code{ordered} factor in their order, with a thin
+dotted line in the variable's colour, to see whether it keeps its order along an axis:
+\code{"sup"} (the default) for the supplementary variables, \code{"all"} for the active ones too,
+\code{"none"} for none. A variable is joined when it is an ordered factor: make it one with
+\code{dplyr::mutate(data, dplyr::across(c(AGE, DIPLOMA), as.ordered))}, or remove the class with
+\code{factor(x, ordered = FALSE)}.
+In a correspondence analysis, only the row variables can be joined: \pkg{tabxplor} keeps
+whether a row variable is ordered, and nothing of a column variable's class.}
+
+\item{seed}{The seed of the names' layout: a graph is always laid out the same. When names
+still overlap, or lie far from their points, try another one (\code{seed = 2}, \code{3}...).}
 }
 \value{
 A \code{\link[ggplot2:ggplot]{ggplot}} object, to which elements can be added with

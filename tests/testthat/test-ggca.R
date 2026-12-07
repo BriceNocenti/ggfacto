@@ -86,8 +86,10 @@ test_that("on a juxtaposed table, a level's frequency counts its people once", {
                                          c("Other eastern", "Native american"), ]))
   prot <- which(m$rows$lvs == "Protestant")
   expect_equal(unname(m$rows$wn[prot]), unname(rowSums(as.matrix(one))["Protestant"]))
-  groups <- as.character(interpret(fx_ca_juxt(), eig = FALSE)$Variable)
-  expect_true(any(startsWith(groups, "partyid + race")))
+  # interpret() lists each level under its own variable, the two column variables apart
+  groups <- as.character(interpret(fx_ca_juxt(), eig = FALSE, min_contrib = 0)$Variable)
+  expect_true(all(c("partyid", "race") %in% groups))
+  expect_false(any(grepl("+", groups, fixed = TRUE)))
 })
 
 test_that("a table with a third variable is refused, and a raw fit's supplements are drawn", {
@@ -149,8 +151,8 @@ test_that("a level's frequency is its share of its own variable, never counted t
 
 test_that("a CA's tooltip is stable", {
   vd <- ggca(fx_ca_multi(), get_data = TRUE, lang = "en")
-  expect_snapshot(cat(vd$vars_data$interactive_text[vd$vars_data$lvs == "Catholic"], "\n\n",
-                      vd$mean_point_data$interactive_text, sep = ""))
+  expect_snapshot(cat(tip_text(vd$vars_data$interactive_text[vd$vars_data$lvs == "Catholic"]),
+                      "\n\n", tip_text(vd$mean_point_data$interactive_text), sep = ""))
 })
 
 # --- clusters ----------------------------------------------------------------------------------
@@ -232,4 +234,15 @@ test_that("a supplementary level is black italic text, never a coloured point", 
   b <- ggplot2::ggplot_build(ggca(fx_ca_multi()))
   pts <- unlist(lapply(b$data, function(d) if (!"label" %in% names(d)) d$tooltip))
   expect_false(any(grepl("<b>Married</b>", pts, fixed = TRUE)))
+})
+
+test_that("an ordered row variable of a CA's table is joined in its order", {
+  local_null_device()
+  d <- dplyr::mutate(fx_gss_wt(), rincome = factor(rincome, ordered = TRUE))
+  res <- correspondence_analysis(tabxplor::tab(d, c(relig, rincome), partyid, wt = w))
+  expect_true(all(res$source$rows$ordered[res$source$rows$var == "rincome"]))
+  oc <- quietly(ggca(res, get_data = TRUE))$ordered_coord
+  expect_identical(unique(oc$vars), "rincome")
+  expect_false(is.unsorted(oc$lv_rank))
+  expect_null(quietly(ggca(fx_ca_multi(), get_data = TRUE))$ordered_coord)
 })

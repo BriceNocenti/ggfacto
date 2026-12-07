@@ -7,9 +7,13 @@
 #     active levels.
 #   - Hover ids are one per VARIABLE, so hovering a level lights every level of its variable, and
 #     banded: supplementary variables from 1, active ones from 1000, clusters and the points of a
-#     cloud from 10000. A cluster's id is matched by its NAME, for its label and its points alike:
-#     cleannames re-sorts a factor, so its codes cannot link them.
+#     cloud from 10000 -- a point its own id, or its cluster's, so hovering one lights its cluster
+#     (the "Profiles" button of a widget shows or hides the whole cloud). A cluster's id is matched
+#     by its NAME, for its label and its points alike: cleannames re-sorts a factor, so its codes
+#     cannot link them.
 #   - Every table is flat, with no list-column: a user edits them between the two halves.
+#   - `lv_rank` is a level's rank in an `ordered` variable, NA elsewhere (level_ranks()): the one
+#     fact the renderer needs to join a variable's levels in their order.
 #   - The points a graph draws are ranked heaviest first, ties broken by a Weyl sequence on their
 #     first row, so a cap on equal weights keeps an evenly spread sample, not the file's first rows.
 # See: CLAUDE.md section ggfacto architecture > The plot model.
@@ -17,12 +21,13 @@
 #' @keywords internal
 #' @noRd
 vars_rows <- function(vars, lvs, role, color_group = NA_character_, id = NA_integer_,
-                      wcount = NA_real_, coord = NULL, contrib = NULL) {
+                      wcount = NA_real_, coord = NULL, contrib = NULL, lv_rank = NA_integer_) {
   n   <- length(lvs)
   out <- tibble::tibble(
     vars = as.character(vars), lvs = as.character(lvs), role = rep(role, length.out = n),
     color_group = rep(as.character(color_group), length.out = n),
     id = rep(as.integer(id), length.out = n), wcount = rep(as.numeric(wcount), length.out = n),
+    lv_rank = rep(as.integer(lv_rank), length.out = n),
     begin_text = NA_character_, interactive_text = NA_character_
   )
   if (!is.null(coord)) {
@@ -38,6 +43,16 @@ vars_rows <- function(vars, lvs, role, color_group = NA_character_, id = NA_inte
   out
 }
 
+# A level's rank in its variable, for the levels of an `ordered` variable, NA for the others: the
+# order ggmca_plot() joins them in. `levels` is the variable's level order; a level outside it (an
+# `<VAR>.NA` level, a cluster) takes no rank.
+#' @keywords internal
+#' @noRd
+level_ranks <- function(lvs, ordered, levels) {
+  if (!isTRUE(ordered)) return(rep(NA_integer_, length(lvs)))
+  match(as.character(lvs), as.character(levels))
+}
+
 # The one assembly of a model, so the three builders cannot drift.
 #' @keywords internal
 #' @noRd
@@ -49,7 +64,8 @@ plot_model <- function(vars_data, ind_data = NULL, individuals = NULL, res, clus
   vars_data <- dplyr::relocate(vars_data, tidyselect::starts_with("Dim "),
                                tidyselect::starts_with("contrib"), .after = dplyr::last_col())
   list(vars_data = vars_data, ind_data = ind_data, individuals = individuals,
-       res = list(eig = res$eig, axes_names = res$axes_names), clust = clust,
+       res = list(eig = res$eig, axes_names = res$axes_names, axes_reverse = res$axes_reverse),
+       clust = clust,
        lang = gda_resolve_lang(lang))
 }
 
@@ -188,7 +204,9 @@ sup_rows <- function(units, unit_coord, sup_vars, scale, clust, color_groups, cl
   if (length(sup_vars) == 0) return(NULL)
   rows <- purrr::map(sup_vars, function(v) {
     b <- barycentres(unit_coord, units$..wn, units[[v]], scale)
-    vars_rows(v, b$lvs, if (v %in% clust) "clust" else "sup", wcount = b$wcount, coord = b$coord)
+    vars_rows(v, b$lvs, if (v %in% clust) "clust" else "sup", wcount = b$wcount, coord = b$coord,
+              lv_rank = level_ranks(b$lvs, is.ordered(units[[v]]) && !v %in% clust,
+                                    levels(units[[v]])))
   }) |>
     dplyr::bind_rows()
   rows$color_group <- assign_color_groups(rows$vars, rows$lvs, sup_vars, color_groups, clust,

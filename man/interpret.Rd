@@ -17,6 +17,8 @@ mca_interpret(
   eig = TRUE,
   n_axes = 8L,
   lang = NULL,
+  axes_reverse = NULL,
+  cleannames = TRUE,
   type = NULL,
   spread = NULL
 )
@@ -27,7 +29,8 @@ pca_interpret(
   color = TRUE,
   eig = TRUE,
   n_axes = 8L,
-  lang = NULL
+  lang = NULL,
+  axes_reverse = NULL
 )
 }
 \arguments{
@@ -36,10 +39,9 @@ pca_interpret(
 \code{FactoMineR::MCA()}, \code{CA()} or \code{PCA()}, or \code{GDAtools::speMCA()} or
 \code{csMCA()}).}
 
-\item{...}{The arguments below. A correspondence analysis takes one more, `vars`: the two
-margins' names, as in `vars = c("CSER", "PR2017")`. By default, the names
-\code{\link{correspondence_analysis}} kept; after a bare \code{FactoMineR::CA()}, which keeps
-none, the table says \dQuote{Rows} and \dQuote{Columns}.}
+\item{...}{The arguments below. A correspondence analysis takes one more, `vars`: the words
+its two margins are named with in the summary rows, as in `vars = c("Schools", "Fathers")`.
+By default, \dQuote{Rows} and \dQuote{Columns}; each level is listed under its own variable.}
 
 \item{res.mca, res.pca}{The analysis, for `mca_interpret()` and `pca_interpret()`.}
 
@@ -63,6 +65,14 @@ shows them, or that prints the summary several times to comment it column by col
 row states how many the cloud has.}
 
 \item{lang}{\code{NULL} (the session's language), \code{"en"} or \code{"fr"}.}
+
+\item{axes_reverse}{The numbers of the axes whose positive and negative sides change places. By
+default, the axes turned by \code{\link{reverse_axes}} on the analysis, as on its graph; `FALSE`
+for none.}
+
+\item{cleannames}{For an MCA or a CA, the levels are printed as the graph prints them: without a
+numbering prefix (\code{"1-"}) or text in parentheses. Set to \code{FALSE} to keep their names
+as they are.}
 
 \item{type}{Deprecated. The output format is now \code{options(tabxplor.print)}, or an explicit
 \code{\link[tabxplor]{tab_md}} / \code{\link[tabxplor]{tab_html}} call --- see

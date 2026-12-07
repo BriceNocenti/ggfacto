@@ -44,9 +44,10 @@ test_that("the plot model is flat: no list-column in any of its tables", {
 })
 
 test_that("the model carries a STRIPPED res, not the FactoMineR object", {
-  # The rendering half must not be able to recompute anything: it gets eigenvalues and axis names.
+  # The rendering half must not be able to recompute anything: it gets eigenvalues, axis names and
+  # the axes reverse_axes() turned.
   res <- fx_pd_plain()$res
-  expect_named(res, c("eig", "axes_names"))
+  expect_named(res, c("eig", "axes_names", "axes_reverse"))
   expect_false("call" %in% names(res))
   expect_false("var"  %in% names(res))
 })
@@ -436,4 +437,54 @@ test_that("ggmca is exactly ggmca_data piped into ggmca_plot", {
   in_halves <- quietly(ggmca_plot(fx_pd_sup()))
   expect_equal(lapply(ggplot2::ggplot_build(direct)$data, dim),
                lapply(ggplot2::ggplot_build(in_halves)$data, dim))
+})
+
+# --- ordered_path: inert without an ordered variable, and without sup_vars by default -----------
+
+ordered_tea <- function() dplyr::mutate(fx_tea(), age_Q = as.ordered(age_Q))
+
+test_that("an ordered supplementary variable gets its levels ranked, an unordered one does not", {
+  vd <- md(fx_mca(), ordered_tea(), sup_vars = c(age_Q, SPC))$vars_data
+  age <- vd[vd$vars == "age_Q", ]
+  expect_identical(age$lv_rank, seq_len(nlevels(fx_tea()$age_Q)))
+  expect_true(all(is.na(vd$lv_rank[vd$vars == "SPC"])))
+  expect_true(all(is.na(vd$lv_rank[vd$role == "active"])))
+})
+
+test_that("ordered_path joins the levels of an ordered supplementary variable, lit with it", {
+  local_null_device()
+  g <- function(...) quietly(ggmca(fx_mca(), ordered_tea(), profiles = FALSE, get_data = TRUE,
+                                   ...))$ordered_coord
+  d <- g(sup_vars = c(age_Q, SPC))
+  expect_identical(unique(d$vars), "age_Q")
+  expect_identical(d$lv_rank, seq_len(nlevels(fx_tea()$age_Q)))
+  vd <- quietly(ggmca(fx_mca(), ordered_tea(), sup_vars = age_Q, profiles = FALSE,
+                      get_data = TRUE))$vars_data
+  expect_identical(unique(d$id), unique(vd$id[vd$vars == "age_Q"]))
+  expect_null(g(sup_vars = c(age_Q, SPC), ordered_path = "none"))
+  expect_null(g(sup_vars = SPC))
+  # the layer is drawn, dotted, under the labels
+  p <- quietly(ggmca(fx_mca(), ordered_tea(), sup_vars = age_Q, profiles = FALSE))
+  geoms <- vapply(p$layers, function(l) class(l$geom)[1], character(1))
+  path  <- which(geoms == "GeomInteractivePath")
+  expect_length(path, 1L)
+  expect_lt(path, min(which(grepl("Text|Label", geoms))))
+  expect_identical(p$layers[[path]]$aes_params$linetype, "22")
+  # hovered, the line widens -- its own css, the other lines keeping their width
+  html <- quietly(ggi(p))$x$html
+  expect_match(html, "polyline.hover_data_[^{]*\\{ stroke:#e6ae02;fill:none;animation:ggpulse[^}]*stroke-width:1.8px;")
+  # scoped by the hover id, the line's css reaches the variable's labels: they keep the text rule
+  # (its 3px halo), never the line's width
+  expect_false(grepl("(^|[ ,])text[^{,]*\\{[^}]*stroke-width:1.8px", html))
+})
+
+test_that("ordered_path = \"all\" joins the ordered active variables too", {
+  local_null_device()
+  d <- dplyr::mutate(fx_tea(), dplyr::across(tidyselect::all_of(fx_active()[1:2]),
+                                             ~ factor(.x, ordered = TRUE)))
+  res <- fit_mca(d, 1:6)
+  g <- function(...) quietly(ggmca(res, d, sup_vars = SPC, profiles = FALSE, get_data = TRUE,
+                                   ...))$ordered_coord
+  expect_null(g())
+  expect_setequal(unique(g(ordered_path = "all")$vars), fx_active()[1:2])
 })

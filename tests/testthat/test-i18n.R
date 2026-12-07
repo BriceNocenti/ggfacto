@@ -14,23 +14,22 @@ fx_axes <- function(...) mca_interpret(fx_mca(), axes = 1, ...)
 
 test_that("the axis heading, the summary row and the footer stay English when asked in English", {
   t <- fx_axes(complete = TRUE, lang = "en")
-  expect_match(as.character(t$Axe)[1], "of variance", fixed = TRUE)
+  expect_match(as.character(t$Axe)[1], "^Axe 1 \\([0-9.]+%\\)$")
   expect_true("Above mean ctr" %in% as.character(t$Question))
   # the legend's WORDS are set at build; the sentence around them is tabxplor's, built at render
   foot <- tabxplor::tab_footer_text(t, lang = "en")
   expect_match(foot[[1]], "[Cc]ontribution to the variance of the axis")
   expect_true(any(startsWith(foot, "contrib: ")))
   # ... and no French leaked in (which is what an accidental global switch would look like)
-  expect_false(any(grepl("de variance", as.character(t$Axe), fixed = TRUE)))
+  expect_false(any(grepl(",", as.character(t$Axe), fixed = TRUE)))
   expect_false(any(grepl("[Cc]ontribution \u00e0 la variance", foot)))
 })
 
 test_that("lang = 'fr' translates the prose, and the decimal comma with it", {
   skip_if_no_gettext()
   t <- fx_axes(complete = TRUE, lang = "fr")
-  expect_match(as.character(t$Axe)[1], "de variance", fixed = TRUE)
-  expect_match(as.character(t$Axe)[1], ",", fixed = TRUE)          # 23,4 -- gda_num()
-  expect_true("Contrib. > moyenne" %in% as.character(t$Question))
+  expect_match(as.character(t$Axe)[1], "^Axe 1 \\([0-9]+,[0-9]\u202f%\\)$")  # 23,4 -- gda_num()
+  expect_true("Contrib > moy" %in% as.character(t$Question))
   foot <- tabxplor::tab_footer_text(t, lang = "fr")
   expect_true(any(grepl("[Cc]ontribution \u00e0 la variance de l'axe", foot)))
   expect_true(any(grepl("qualit\u00e9 de repr\u00e9sentation", foot)))
@@ -104,7 +103,11 @@ test_that("a graph's words are English when asked in English", {
   expect_true(any(grepl("Contrib axe 1:", w$tips, fixed = TRUE)))
   expect_true(any(grepl("Active variables:", w$tips, fixed = TRUE)))
   expect_true(any(startsWith(w$tips, "<b>Central point</b>")))
-  expect_match(w$points[1], "^<b>Cluster: .+</b>\n<b>Answer profile n\u00b0")
+  # a cluster hierarchical_clust() left unnamed says "Cluster 2" itself, with no "Cluster:" before it
+  expect_match(w$points[1], "^<b>Cluster [0-9]+</b>\n<b>Answer profile n\u00b0")
+  # a name of one's own that merely starts like the default keeps its label
+  expect_identical(clust_heading(c("Cluster 2", "Cluster of retirees")),
+                   c("Cluster 2", "Cluster: Cluster of retirees"))
   p <- quietly(ggmca(fx_mca(), lang = "en"))
   expect_match(p$labels$x, "^Axe 1 \\([0-9.]+%\\)$")
 })
@@ -119,7 +122,7 @@ test_that("a graph built in French keeps its French when drawn, and leaves LANGU
   expect_true(any(grepl("Contrib axe 1\u202f:", w$tips, fixed = TRUE)))
   expect_true(any(grepl("Variables actives\u202f:", w$tips, fixed = TRUE)))
   expect_true(any(startsWith(w$tips, "<b>Point moyen</b>")))
-  expect_match(w$points[1], "^<b>Classe\u202f: .+</b>\n<b>Profil de r\u00e9ponses n\u00b0")
+  expect_match(w$points[1], "^<b>(Classe\u202f: .+|Cluster [0-9]+)</b>\n<b>Profil de r\u00e9ponses n\u00b0")
   p <- quietly(ggmca(fx_mca(), lang = "fr"))
   expect_match(p$labels$x, "^Axe 1 \\([0-9]+,[0-9]\u202f%\\)$")          # the decimal comma
   expect_identical(Sys.getenv("LANGUAGE", unset = NA_character_), before)
@@ -144,4 +147,51 @@ test_that("the CA, the PCA and the eigenvalues speak French when asked in French
   expect_true(any(grepl("Variables actives\u202f:", pc$vars_data$interactive_text, fixed = TRUE)))
   expect_match(as.character(eigenvalues(fx_mca(), n_axes = 2, lang = "fr")$Axe)[3], "sur 6")
   expect_match(ggpca_cor_circle(fx_pca2(), lang = "fr")$labels$x, "^Axe 1 \\([0-9]+,[0-9]\u202f%\\)$")
+})
+
+# The words a summary's columns print with: the NAMES stay, so a script indexes them in any language.
+# (tabxplor may set a label's spaces unbreakable: they are read as plain spaces here)
+md_of <- function(x) gsub("[\u00a0\u202f]", " ", paste(utils::capture.output(print(
+  tabxplor::tab_md(gda_plain(x)))), collapse = "\n"))
+
+test_that("a summary keeps its column names and prints them in words, the footer's too", {
+  t <- fx_axes(lang = "en")
+  expect_true(all(c("Positive_levels", "Negative_levels") %in% names(t)))
+  md <- md_of(t)
+  expect_false(grepl("Positive_levels", md, fixed = TRUE))
+  expect_match(md, "Positive side", fixed = TRUE)
+  expect_match(md, "Benzecri's modified rate", fixed = TRUE)
+})
+
+test_that("a summary prints its columns, its sides and its eigenvalues in French", {
+  skip_if_no_gettext()
+  t <- fx_axes(lang = "fr")
+  expect_true(all(c("Positive_levels", "Negative_levels") %in% names(t)))
+  md <- md_of(t)
+  expect_match(md, "P\u00f4le positif", fixed = TRUE)
+  expect_match(md, "valeur propre", fixed = TRUE)
+  expect_match(md, "taux modifi\u00e9 de Benz\u00e9cri", fixed = TRUE)
+  e <- md_of(eigenvalues(fx_mca(), lang = "fr"))
+  expect_match(e, "valeur propre", fixed = TRUE)
+  expect_true("eigenvalue" %in% names(eigenvalues(fx_mca(), lang = "fr")))
+  ca <- ca_interpret(fx_ca_multi(), lang = "fr")
+  expect_true("Lignes\u202f: contrib > moy" %in% as.character(ca$Variable))
+})
+
+test_that("an unnamed cluster says it is one, in the session's language", {
+  withr::with_envvar(c(LANGUAGE = "en"), {
+    flush_gettext_cache()
+    cl <- hierarchical_clust(fx_mca(), ncp = 2, nb_clust = 3, tree = FALSE)
+  })
+  flush_gettext_cache()
+  expect_identical(levels(cl), c("Cluster 1", "Cluster 2", "Cluster 3"))
+  skip_if_no_gettext()
+  withr::with_envvar(c(LANGUAGE = "fr"), {
+    flush_gettext_cache()
+    cl <- hierarchical_clust(fx_mca(), ncp = 2, nb_clust = 3, tree = FALSE)
+    pop <- clust_tab(fx_mca(), dplyr::mutate(fx_tea(), cl = cl), cl)
+  })
+  flush_gettext_cache()
+  expect_identical(levels(cl), c("Classe 1", "Classe 2", "Classe 3"))
+  expect_match(md_of(pop), "% de la population", fixed = TRUE)
 })

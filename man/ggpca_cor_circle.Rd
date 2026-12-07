@@ -15,7 +15,9 @@ ggpca_cor_circle(
   axes_reverse = NULL,
   title,
   xlim,
-  ylim
+  ylim,
+  seed = 1,
+  get_data = FALSE
 )
 }
 \arguments{
@@ -36,11 +38,17 @@ would make it. By default, a \code{\link[ggplot2]{ggplot}}, to which elements ca
 
 \item{axes_names}{Names of all the axes, as a character vector.}
 
-\item{axes_reverse}{`1` to invert left and right, `2` to invert up and down, `1:2` for both.}
+\item{axes_reverse}{`1` to invert left and right, `2` to invert up and down, `1:2` for both.
+By default, the axes turned by \code{\link{reverse_axes}} on the analysis; `FALSE` for none.}
 
 \item{title}{The title of the graph.}
 
 \item{xlim, ylim}{Horizontal and vertical limits, as numeric vectors of length 2.}
+
+\item{seed}{The seed of the names' layout: a graph is always laid out the same. When names
+still overlap, try another one (\code{seed = 2}, \code{3}...).}
+
+\item{get_data}{Returns the data frames of the graph instead of the graph itself.}
 }
 \value{
 A \code{\link[ggplot2]{ggplot}}, or an html widget with `interactive = TRUE`.

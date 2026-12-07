@@ -1,6 +1,6 @@
-## New version 0.5.0
+## New version 0.5.1
 
-Minor update: new arguments for correspondence analysis and graphs, and richer tooltips. No change breaks former code.
+Patch update, shortly after 0.5.0: it fixes problems met in teaching with 0.5.0 during the following week (text too large in interactive graphs, overlapping labels, `ggsave2()` paths), with two small helper functions. Former code keeps working; only the column names of `clust_tab()` change, to those of `tabxplor::tab()`.
 
 ## Test environments
 * local WSL2 Ubuntu install, R 4.6.1
@@ -19,7 +19,7 @@ Minor update: new arguments for correspondence analysis and graphs, and richer t
 
 ## R CMD check results
 * local (devtools::check(manual = TRUE, remote = TRUE, incoming = TRUE)):
-  - No Error, no Warning, no Note.
+  - No Error, no Warning, 1 Note: "Days since last update: 3", the reason of this patch update, above.
 
 * local, with `_R_CHECK_DEPENDS_ONLY_=true` (the `nosuggests` check):
   - No Error, no Warning, no Note.

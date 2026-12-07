@@ -11,8 +11,11 @@
 #   - The cells are `tabxplor::fmt()` records, so their colour (fmt_get_color_code()) and their text
 #     (format()) are tabxplor's. Never reach into tabxplor internals.
 #   - The "Frequency" denominator is the population, never a block's Total row.
-#   - Padding relies on the str_pad() shim's exact stringr semantics: tooltip numbers align under a
-#     monospace font, so a vector `width` and a non-space fill are both load-bearing.
+#   - A body is an html TABLE (`ggt`), one row per level -- its name, its value, its difference --
+#     so the numbers align whatever the font: right-aligned cells, tabular figures. Every variable
+#     is ruled above and below (`ggs`, `gge`), a binary question's one row too, and a heading is a
+#     row of its own (`ggh`): with fifteen questions, the eye finds where each one starts. The table holds no "\n", which
+#     ggiraph would turn into a <br/> inside it; its stylesheet is tooltip_ink()'s (R/render.R).
 #   - Every word goes through gettext (R/i18n.R): the builders run inside with_gda_lang().
 # See: CLAUDE.md section ggfacto architecture > The tooltip is the package.
 
@@ -78,30 +81,97 @@ tooltip_body <- function(units, crossed, blocks, pop = NULL) {
       if (is.numeric(units[[v]])) {
         if (!b$colour_means) {
           mean <- mean_cells(units, s, v, pop)
-          return(matrix(gettextf("%s (mean): %s", v, format(round(mean, 1), trim = TRUE)),
-                        ncol = 1))
+          return(matrix(tip_row(gettextf("%s (mean)", v), "",
+                                format(round(mean, 1), trim = TRUE), rule_classes(1)), ncol = 1))
         }
         f <- mean_lines(units, s, v, pop)
-        return(matrix(format_mean(f$diff, f$text, v, f$colour), ncol = 1))
+        return(matrix(format_mean(f$diff, f$text, v, f$colour, rule_classes(1), f$ratio),
+                      ncol = 1))
       }
       shown <- levels(units[[v]]) != "Remove_levels"
       if (b$binary && sum(shown) == 2) shown[which(shown)[2]] <- FALSE
       j <- which(shown)
       f <- cells_fmt(crosstab_cells(units, s, v, pop), j, v)
+      pct <- vctrs::field(f, "pct")
       matrix(format_pct(round(vctrs::field(f, "diff") * 100, 0), format(f),
-                        rep(labels[[v]][j], each = s$G + 1L), tabxplor::fmt_get_color_code(f)),
+                        rep(labels[[v]][j], each = s$G + 1L), tabxplor::fmt_get_color_code(f),
+                        rep(rule_classes(length(j)), each = s$G + 1L),
+                        ratio = pct / (pct - vctrs::field(f, "diff"))),
              s$G + 1L)
     })
     lines <- do.call(cbind, lines)
     if (is.null(b$heading)) return(lines)
     # a heading only over a block that has something to say for that level
-    cbind(ifelse(rowSums(!is.na(lines)) != 0, paste0("\n<b>", b$heading, "</b>"), NA_character_),
+    cbind(ifelse(rowSums(!is.na(lines)) != 0,
+                 paste0("<tr class=ggh><td colspan=3><b>", b$heading, "</b>"), NA_character_),
           lines)
   })
   body <- do.call(cbind, parts)
+  value <- if (all(purrr::map_lgl(blocks, "colour_means"))) "mean" else "pct"
   apply(body, 1, function(l) {
-    if (all(is.na(l))) NA_character_ else paste(l[!is.na(l)], collapse = "\n")
+    if (all(is.na(l))) NA_character_ else tip_table(l[!is.na(l)], value)
   })
+}
+
+# The rows of a tooltip body as one html table: the stylesheet is tooltip_ink()'s.
+# DESIGN: a legend names the figure columns, `value` ("pct", "mean") then `diff` and `ratio`, in
+#   their cells of the first heading row, or in a row of its own when the table opens on no heading.
+#   A column empty in every row -- the central point's differences, a population against itself --
+#   leaves the table, legend and all. `NULL` for a table with no legend.
+# WARNING: no "\n" inside -- ggiraph turns it into a <br/>, which a table pushes out above itself.
+#' @keywords internal
+#' @noRd
+tip_table <- function(rows, value = "pct") {
+  head <- startsWith(rows, "<tr class=ggh>")
+  cells <- strsplit(rows[!head], "<td>", fixed = TRUE)   # "<tr ...>", label, value, diff, ratio
+  cell <- function(k) vapply(cells, function(x) if (length(x) >= k) x[[k]] else "", "")
+  keep <- c(diff = any(nzchar(cell(4))), ratio = any(nzchar(cell(5))))
+  rows[!head] <- paste0(cell(1), "<td>", cell(2), "<td>", cell(3),
+                        if (keep[["diff"]]) paste0("<td>", cell(4)),
+                        if (keep[["ratio"]]) paste0("<td>", cell(5)))
+  rows[head] <- sub("colspan=3", paste0("colspan=", 2L + sum(keep)), rows[head], fixed = TRUE)
+  if (!is.null(value)) {
+    legend <- paste0("<td class=ggl>", c(value, names(keep)[keep]), collapse = "")
+    if (head[1]) {
+      rows[1] <- paste0(sub("<td colspan=[0-9]+>", "<td>", rows[1]), legend)
+    } else {
+      rows <- c(paste0("<tr class=ggl><td>", legend), rows)
+    }
+  }
+  paste0("<table class=ggt>", paste(rows, collapse = ""), "</table>")
+}
+
+# A ratio as a reader states it: "x1.65" above 1, "/1.37" below (the multiplication and division
+# signs), two decimals -- the column's heading is as wide, so one would gain nothing. Nothing for a
+# level against itself, nor where a ratio means nothing (a zero, a negative mean).
+#' @keywords internal
+#' @noRd
+format_ratio <- function(r) {
+  ok <- is.finite(r) & r > 0 & abs(r - 1) >= 0.005
+  out <- rep("", length(r))
+  up <- ok & r >= 1
+  out[up] <- paste0("\u00d7", formatC(r[up], format = "f", digits = 2))
+  out[ok & !up] <- paste0("\u00f7", formatC(1 / r[ok & !up], format = "f", digits = 2))
+  out
+}
+
+# One row: the level's name, its value, its difference and its ratio -- the value first, being what
+# is read, then how far it is from the whole, in points and in times. End tags are left out, as html
+# allows: a tooltip of fifteen questions has hundreds of cells, every one carried twice in the widget.
+#' @keywords internal
+#' @noRd
+tip_row <- function(label, diff, value, class = "", ratio = "") {
+  paste0(ifelse(nzchar(class), paste0("<tr class=\"", class, "\">"), "<tr>"),
+         "<td>", label, "<td>", value, "<td>", diff, "<td>", ratio)
+}
+
+# The rule classes of a variable's `k` rows: ruled above and below, so it reads as one block --
+# a binary question's one row too, which says it is a variable of its own.
+#' @keywords internal
+#' @noRd
+rule_classes <- function(k) {
+  if (k == 1) return("ggs gge")
+  c("ggs", rep("", k - 2L), "gge")
 }
 
 # The row variables stacked once: each unit once per variable it answered, `g` its level among the
@@ -206,6 +276,7 @@ mean_lines <- function(units, s, col, pop = NULL) {
   })
   tot <- cell(p, p)
   list(diff   = c(purrr::map_dbl(one, "diff"), 0),
+       ratio  = c(a$mean / b$mean, 1),
        text   = c(purrr::map_chr(one, "text"), format(tot)[1]),
        colour = c(purrr::map_chr(one, "colour"), NA_character_))
 }
@@ -215,17 +286,25 @@ mean_lines <- function(units, s, col, pop = NULL) {
 #' @noRd
 mean_digits <- function(mean) as.integer(max(0, min(3, 2 - floor(log10(abs(mean) + 1e-12)))))
 
-# A variable's weighted mean and coefficient of variation, as "20.1 (30%)", over its observed values.
+# A variable's weighted mean and coefficient of variation over its observed values, as two texts
+# ("20.1", "30%"), or as one, "20.1 (30%)".
 #' @keywords internal
 #' @noRd
-mean_cv <- function(x, w) {
+mean_cv_parts <- function(x, w) {
   ok   <- !is.na(x)
   x    <- x[ok]
   w    <- w[ok]
   mean <- sum(w * x) / sum(w)
   sd   <- sqrt(sum(w * (x - mean)^2) / sum(w))
-  paste0(formatC(mean, format = "f", digits = mean_digits(mean)), " (",
-         round(sd / abs(mean) * 100), "%)")
+  list(mean = formatC(mean, format = "f", digits = mean_digits(mean)),
+       cv   = paste0(round(sd / abs(mean) * 100), "%"))
+}
+
+#' @keywords internal
+#' @noRd
+mean_cv <- function(x, w) {
+  p <- mean_cv_parts(x, w)
+  paste0(p$mean, " (", p$cv, ")")
 }
 
 # Columns `j` of the cells as one tabxplor record, every row level then the central row, per column.
@@ -253,39 +332,33 @@ tip_labels <- function(cols) {
 
 #' @keywords internal
 #' @noRd
-colour_cell <- function(txt, width, color_code) {
-  txt <- str_pad(txt, width, pad = "@")
+colour_cell <- function(txt, color_code) {
   colored <- !is.na(color_code)
-  txt[colored]  <- str_c("<font color=\"", color_code[colored], "\"><b>", txt[colored],
-                         "</b></font>")
-  txt[!colored] <- paste0(unbrk, txt[!colored])
+  txt[colored] <- str_c("<font color=\"", color_code[colored], "\"><b>", trimws(txt[colored]),
+                        "</b></font>")
+  txt[!colored] <- trimws(txt[!colored])
   txt
 }
 
-# A cell as "level: (+diff%) pct", the percentage coloured when tabxplor grades it.
+# A cell as a row "level | pct | +diff% | x ratio", the percentage coloured when tabxplor grades it.
+# NA when the level has no difference to state (no row).
 #' @keywords internal
 #' @noRd
-format_pct <- function(diff, pct, colname, color_code) {
-  pct <- colour_cell(pct, 3, color_code)
-  dplyr::case_when(
-    diff == 0 ~ paste0(colname, ": ", pct),
-    diff >  0 ~ paste0(colname, ": ", "(", str_pad(paste0("+", abs(diff)), 3, pad = "@"), "%) ",
-                       pct),
-    diff <  0 ~ paste0(colname, ": ", "(", str_pad(paste0("-", abs(diff)), 4, pad = "@"), "%) ",
-                       pct)
-  ) |>
-    str_replace_all("@", paste0(unbrk, unbrk, collapse = ""))
+format_pct <- function(diff, pct, colname, color_code, class = "", ratio = NA_real_) {
+  d <- ifelse(diff == 0, "", paste0(ifelse(diff > 0, "+", "-"), abs(diff), "%"))
+  ifelse(is.na(diff), NA_character_,
+         tip_row(colname, d, colour_cell(pct, color_code), class, format_ratio(ratio)))
 }
 
-# A mean as "variable: (+diff) mean", the mean coloured when tabxplor grades it.
+# A mean as a row "variable | mean | +diff | x ratio", the mean coloured when tabxplor grades it.
 #' @keywords internal
 #' @noRd
-format_mean <- function(diff, mean, colname, color_code) {
+format_mean <- function(diff, mean, colname, color_code, class = "", ratio = NA_real_) {
   digits <- max(0L, nchar(sub("^[^.,]*[.,]?", "", mean[length(mean)])))
   d <- formatC(abs(diff), format = "f", digits = digits)
-  paste0(colname, ": ",
-         ifelse(diff == 0 | is.na(diff), "", paste0("(", ifelse(diff > 0, "+", "-"), d, ") ")),
-         colour_cell(mean, 0, color_code))
+  tip_row(colname,
+          ifelse(diff == 0 | is.na(diff), "", paste0(ifelse(diff > 0, "+", "-"), d)),
+          colour_cell(mean, color_code), class, format_ratio(ratio))
 }
 
 # The tooltip of each drawn point: its heading, its counts (the weighted one only when it differs),
@@ -304,4 +377,17 @@ point_tooltips <- function(heading, count, wcount, lines) {
   names(frags) <- paste0("f", seq_along(frags))
   tidyr::unite(tibble::as_tibble(frags), "text", tidyselect::everything(), sep = "\n",
                na.rm = TRUE)$text
+}
+
+# A cluster's line in a point's tooltip: "Cluster: Small screen", or the bare name when it is
+# hierarchical_clust()'s default, which already says "Cluster 2" ("Classe 2").
+#' @keywords internal
+#' @noRd
+clust_heading <- function(clust) {
+  x <- as.character(clust)
+  # the default exactly, its stem then digits: a name of one's own ("Classe moyenne") keeps its label
+  stems <- unique(c("Cluster ", sub("%s", "", gettext("Cluster %s"), fixed = TRUE)))
+  is_default <- Reduce(`|`, lapply(stems, function(s)
+    str_detect(x, str_c("^", s, "[0-9]+$")) %in% TRUE))
+  ifelse(!is.na(x) & is_default, x, gettextf("Cluster: %s", x))
 }

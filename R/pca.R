@@ -152,8 +152,12 @@ PCA2 <- principal_component_analysis
 #' @param lang \code{NULL} (the session's language), \code{"en"} or \code{"fr"}.
 #' @param axes_names Names of all the axes, as a character vector.
 #' @param axes_reverse `1` to invert left and right, `2` to invert up and down, `1:2` for both.
+#' By default, the axes turned by \code{\link{reverse_axes}} on the analysis; `FALSE` for none.
 #' @param title The title of the graph.
 #' @param xlim,ylim Horizontal and vertical limits, as numeric vectors of length 2.
+#' @param seed The seed of the names' layout: a graph is always laid out the same. When names
+#' still overlap, try another one (\code{seed = 2}, \code{3}...).
+#' @param get_data Returns the data frames of the graph instead of the graph itself.
 #'
 #' @return A \code{\link[ggplot2]{ggplot}}, or an html widget with `interactive = TRUE`.
 #' @export
@@ -166,45 +170,54 @@ PCA2 <- principal_component_analysis
 #' ggpca_cor_circle(res.pca) |> ggi()  # interactive
 ggpca_cor_circle <- function(res.pca, axes = c(1, 2), proj = FALSE, interactive = FALSE,
                              text_size = 3.5, lang = NULL, axes_names = NULL, axes_reverse = NULL,
-                             title, xlim, ylim) {
+                             title, xlim, ylim, seed = 1, get_data = FALSE) {
   if (!inherits(res.pca, "PCA")) stop(
     "ggpca_cor_circle() draws a principal component analysis, made with ",
     "principal_component_analysis() or FactoMineR::PCA().", call. = FALSE)
   plot_data <- with_gda_lang(lang, function(lg) {
     pd <- plot_model(vars_rows(character(), character(), character(),
                                coord = matrix(0, 0, ncol(res.pca$var$coord))),
-                     res = list(eig = eig_table(res.pca), axes_names = res.pca$axes_names),
+                     res = list(eig = eig_table(res.pca), axes_names = res.pca$axes_names,
+                               axes_reverse = res.pca$axes_reverse),
                      lang = lg)
     pd$vectors <- list(data = variable_vectors(res.pca), radius = 1, proj = proj)
     pd
   })
   p <- ggmca_plot(plot_data, axes = axes, axes_names = axes_names, axes_reverse = axes_reverse,
-                  text_size = text_size, title = title, xlim = xlim, ylim = ylim)
-  if (interactive) ggi(p) else p
+                  text_size = text_size, title = title, xlim = xlim, ylim = ylim, seed = seed,
+                  get_data = get_data)
+  if (interactive && !get_data) ggi(p) else p
 }
 
 # The active variables as vectors: their correlations with the axes (the circle's coordinates),
 # the renderer scaling them onto the cloud of individuals in a biplot, each with its tooltip -- its
-# mean (cv) first, then its coordinates.
+# mean and coefficient of variation first, then its coordinates, as a table (tip_table()).
+# DESIGN: under `scale.unit` a coordinate IS the correlation with the axis, and the table says it
+#   once; a `cor.` column only when they differ (a PCA on unscaled variables).
 #' @keywords internal
 #' @noRd
 variable_vectors <- function(res.pca, m = pca_model(res.pca)) {
   coord <- as.matrix(res.pca$var$coord)
   colnames(coord) <- paste("Dim", seq_len(ncol(coord)))
-  lines <- purrr::map(seq_len(ncol(coord)), function(k) {
-    gettextf("Coord axe %s: %s (cor. %s%%)", k,
-             str_pad(format(round(coord[, k], 2), nsmall = 2), width = 5),
-             str_pad(round(coord[, k] * 100, 0), width = 3)) |>
-      str_replace_all(" ", unbrk)
+  cor <- as.matrix(res.pca$var$cor)[, seq_len(ncol(coord)), drop = FALSE]
+  show_cor <- !isTRUE(all.equal(unname(coord), unname(cor)))
+  num <- function(x) formatC(x, format = "f", digits = 2)
+  tables <- purrr::map_chr(rownames(coord), function(v) {
+    mc <- mean_cv_parts(m$X[[v]], m$wn)
+    head <- paste0("<tr class=ggh><td><b>", gettext("Coordinates:"), "</b><td class=ggl>coord",
+                   if (show_cor) "<td class=ggl>cor.")
+    tip_table(c(
+      tip_row(gettext("mean"), "", mc$mean),
+      tip_row(gettext("coeff variation"), "", mc$cv),
+      head,
+      tip_row(paste("Axe", seq_len(ncol(coord))),
+              if (show_cor) num(cor[v, ]) else "", num(coord[v, ]))), value = NULL)
   })
   dplyr::bind_cols(
     tibble::tibble(name = rownames(coord), id = 1000L + seq_len(nrow(coord)),
                    interactive_text = paste0(
                      "<b>", rownames(coord), "</b>\n",
-                     gettextf("mean (cv): %s", purrr::map_chr(rownames(coord), \(v) mean_cv(
-                       m$X[[v]], m$wn))), "\n",
-                     purrr::map_chr(rownames(coord), \(v) missing_line(m, v)),
-                     do.call(paste, c(lines, sep = "\n")))),
+                     purrr::map_chr(rownames(coord), \(v) missing_line(m, v)), tables)),
     tibble::as_tibble(coord))
 }
 
@@ -265,7 +278,7 @@ ggpca <- function(res.pca, data, sup_vars, axes = c(1, 2), axes_names = NULL,
                   color_groups = "^.{0}", clust_color_groups = "^.+$",
                   keep_levels, discard_levels, cleannames = TRUE,
                   profiles = TRUE, clust, max_profiles = 2000,
-                  alpha_profiles = 0.7, color_profiles = TRUE, base_profiles_color = "#bbbbbb",
+                  alpha_profiles = 0.5, color_profiles = TRUE, base_profiles_color = "#c3c3c3",
                   text_repel = TRUE, title, sup_in_italic = TRUE, ellipses = NULL,
                   xlim, ylim, out_lims_move = FALSE,
                   shift_colors = 0, colornames_recode,
@@ -273,7 +286,7 @@ ggpca <- function(res.pca, data, sup_vars, axes = c(1, 2), axes_names = NULL,
                   scale_color_dark  = material_colors_dark(),
                   text_size = 3.5, size_scale_max = NULL, dist_labels = c("auto", 0.04),
                   right_margin = 0, use_theme = TRUE, get_data = FALSE, lang = NULL,
-                  variables = TRUE) {
+                  variables = TRUE, ordered_path = c("sup", "all", "none"), seed = 1) {
   plot_data <- pca_plot_data(
     res.pca, data, sup_vars = rlang::enquo(sup_vars), clust = rlang::enquo(clust),
     color_groups = color_groups, clust_color_groups = clust_color_groups,
@@ -289,7 +302,8 @@ ggpca <- function(res.pca, data, sup_vars, axes = c(1, 2), axes_names = NULL,
              colornames_recode = colornames_recode,
              scale_color_light = scale_color_light, scale_color_dark = scale_color_dark,
              text_size = text_size, size_scale_max = size_scale_max, dist_labels = dist_labels,
-             right_margin = right_margin, use_theme = use_theme, get_data = get_data)
+             right_margin = right_margin, use_theme = use_theme, get_data = get_data,
+             ordered_path = ordered_path, seed = seed)
 }
 
 # The PCA's plot model: its individuals as the points of the cloud, the supplementary levels at the
@@ -347,10 +361,9 @@ pca_plot_data <- function(res.pca, data, sup_vars, clust, color_groups, clust_co
     vars_data$begin_text[central] <- paste0(
       "<b>", gettext("Central point"), "</b>\n", gettextf("n: %s", m$n),
       if (!isTRUE(all.equal(m$n, m$W))) paste0("\n", gettextf("weighted n: %s", round(m$W))))
-    vars_data$interactive_text[central] <- paste0(
-      "\n<b>", gettext("mean (cv):"), "</b>\n",
-      paste0(m$vars, ": ", purrr::map_chr(m$vars, \(v) mean_cv(m$X[[v]], m$wn)),
-             collapse = "\n"))
+    vars_data$interactive_text[central] <- tip_table(c(
+      paste0("<tr class=ggh><td colspan=3><b>", gettext("mean (cv):"), "</b>"),
+      tip_row(m$vars, "", purrr::map_chr(m$vars, \(v) mean_cv(m$X[[v]], m$wn)))), value = NULL)
 
     pts <- cloud_points(seq_along(m$count), m$count, m$wn, max_profiles)
     individuals <- if (length(sup_vars) != 0) individuals_table(
@@ -368,7 +381,8 @@ pca_plot_data <- function(res.pca, data, sup_vars, clust, color_groups, clust_co
     }
 
     pd <- plot_model(vars_data, ind_data, individuals,
-                     res = list(eig = m$eig, axes_names = res.pca$axes_names), clust = clust,
+                     res = list(eig = m$eig, axes_names = res.pca$axes_names,
+                          axes_reverse = res.pca$axes_reverse), clust = clust,
                      lang = lg)
     # the arrows are scaled onto the whole cloud, drawn or not, so the geometry does not depend on
     # `profiles` or `max_profiles`
@@ -386,7 +400,7 @@ individual_headings <- function(m, pts, ind_data) {
   first <- pts$first[pts$drawn]
   who <- if (is.null(m$names)) gettextf("Individual n\u00b0%s", m$rows[first]) else m$names[first]
   if (!"clust" %in% names(ind_data)) return(list(bold(who)))
-  list(bold(gettextf("Cluster: %s", ind_data$clust)), bold(who))
+  list(bold(clust_heading(ind_data$clust)), bold(who))
 }
 
 # How many individuals miss a variable, as a tooltip line ending on a line break -- nothing when
@@ -401,12 +415,13 @@ missing_line <- function(m, v) {
 }
 
 # An individual's value on each active variable, against the population's mean, coloured by its
-# standardized difference: one tabxplor record per variable, the drawn points and the population.
-# A missing value prints as such: it was placed at the mean, which is not what was observed.
+# standardized difference: one tabxplor record per variable, the drawn points and the population,
+# as the rows of one table per point (tip_table(), R/tooltips.R). A missing value prints as such:
+# it was placed at the mean, which is not what was observed.
 #' @keywords internal
 #' @noRd
 individual_lines <- function(m, drawn) {
-  purrr::map(m$vars, function(v) {
+  rows <- purrr::map(m$vars, function(v) {
     x    <- m$X[[v]]
     ok   <- !is.na(x)
     w    <- m$wn[ok]
@@ -421,9 +436,11 @@ individual_lines <- function(m, drawn) {
       scale = "level_mean", display = "mean", digits = digits,
       row_kind = c(rep("data", k), "total"), ref = "tot", col_var = v, color = "difference")
     out <- format_mean(x[drawn] - mean, format(f)[seq_len(k)], v,
-                       tabxplor::fmt_get_color_code(f)[seq_len(k)])
-    ifelse(is.na(x[drawn]), paste0(v, ": NA"), out)
+                       tabxplor::fmt_get_color_code(f)[seq_len(k)], rule_classes(1),
+                       x[drawn] / mean)
+    ifelse(is.na(x[drawn]), tip_row(v, "", "NA", rule_classes(1)), out)
   })
+  list(apply(do.call(cbind, rows), 1, tip_table, value = "value"))
 }
 
 #' @keywords internal

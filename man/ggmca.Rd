@@ -26,9 +26,9 @@ ggmca(
   profiles_tooltip_discard = "^Pas |^Non |^Not |^No ",
   clust,
   max_profiles = 2000,
-  alpha_profiles = 0.7,
+  alpha_profiles = 0.5,
   color_profiles = TRUE,
-  base_profiles_color = "#bbbbbb",
+  base_profiles_color = "#c3c3c3",
   text_repel = TRUE,
   title,
   actives_in_bold = NULL,
@@ -49,6 +49,8 @@ ggmca(
   get_data = FALSE,
   proj = NULL,
   lang = NULL,
+  ordered_path = c("sup", "all", "none"),
+  seed = 1,
   dat,
   cah,
   cah_color_groups
@@ -91,8 +93,8 @@ ggmca_plot(
   ylim,
   out_lims_move = FALSE,
   color_profiles = TRUE,
-  base_profiles_color = "#bbbbbb",
-  alpha_profiles = 0.7,
+  base_profiles_color = "#c3c3c3",
+  alpha_profiles = 0.5,
   shift_colors = 0,
   colornames_recode,
   scale_color_light = material_colors_light(),
@@ -104,6 +106,8 @@ ggmca_plot(
   use_theme = TRUE,
   get_data = FALSE,
   proj = NULL,
+  ordered_path = c("sup", "all", "none"),
+  seed = 1,
   data
 )
 }
@@ -139,9 +143,8 @@ added at the bottom of the tooltips.}
 \item{axes_names}{Names of all the axes (not just the two selected ones),
 as a character vector.}
 
-\item{axes_reverse}{Possibility to reserve the coordinates of the axes by providing
-a numeric vector : `1` to invert left and right ; `2` to invert up and down ;
-`1:2` to invert both.}
+\item{axes_reverse}{`1` to invert left and right, `2` to invert up and down, `1:2` for both.
+By default, the axes turned by \code{\link{reverse_axes}} on the analysis; `FALSE` for none.}
 
 \item{type}{Determines the way \code{sup_vars} are printed.
   \itemize{
@@ -225,7 +228,8 @@ the individuals of each category. Every individual counts, whether or not
 as double vectors of length 2.}
 
 \item{out_lims_move}{When \code{TRUE}, the levels out of \code{xlim} or
-\code{ylim} are not removed, but moved to the edges of the graph.}
+\code{ylim} are not removed, but moved to the edges of the graph, each with an arrow pointing
+to where it really lies. \code{\link{suggest_lims}} proposes the limits.}
 
 \item{shift_colors}{Change colors of the \code{sup_vars} points.}
 
@@ -260,6 +264,16 @@ for all of them. By default, none.}
 
 \item{lang}{\code{NULL} (the session's language), \code{"en"} or \code{"fr"}: the language of
 the tooltips and of the axis titles.}
+
+\item{ordered_path}{Joins the levels of each \code{ordered} factor in their order, with a thin
+dotted line in the variable's colour, to see whether it keeps its order along an axis:
+\code{"sup"} (the default) for the supplementary variables, \code{"all"} for the active ones too,
+\code{"none"} for none. A variable is joined when it is an ordered factor: make it one with
+\code{dplyr::mutate(data, dplyr::across(c(AGE, DIPLOMA), as.ordered))}, or remove the class with
+\code{factor(x, ordered = FALSE)}.}
+
+\item{seed}{The seed of the names' layout: a graph is always laid out the same. When names
+still overlap, or lie far from their points, try another one (\code{seed = 2}, \code{3}...).}
 
 \item{dat}{Deprecated former name of `data`. Still accepted, with a warning;
 use `data` instead.}

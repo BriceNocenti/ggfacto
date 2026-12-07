@@ -61,7 +61,7 @@ test_that("active_tables puts one crosstab line per active variable in the toolt
 
   # The "Active variables:" heading, then one percentage line per active variable.
   expect_match(body, "Active variables:", fixed = TRUE)
-  lines <- strsplit(sub(".*Active variables:</b>", "", body), "\n")[[1]]
+  lines <- strsplit(sub(".*Active variables:</b>", "", tip_text(body)), "\n")[[1]]
   expect_equal(sum(grepl("%", lines)), length(fx_active()))
 })
 
@@ -120,7 +120,7 @@ test_that("a crossed variable with missing values is compared to its own total",
   lvs  <- as.character(direct$SPC)
 
   for (lv in setdiff(lvs, "Total")) {
-    body <- vd$interactive_text[vd$vars == "SPC" & as.character(vd$lvs) == lv]
+    body <- tip_text(vd$interactive_text[vd$vars == "SPC" & as.character(vd$lvs) == lv])
     line <- regmatches(body, regexpr("\nlunch(_lv)?: [^\n]*", body))
     x <- cell[lvs == lv]
     diff <- round(vctrs::field(x, "diff") * 100)
@@ -218,7 +218,7 @@ test_that("the central point is the whole population, even with a supplementary 
 
 test_that("the central point keeps every level of the tooltip variables", {
   vd <- md(fx_mca(), fx_tea(), tooltip_vars = sex)$vars_data
-  central <- vd$interactive_text[vd$lvs == "Central point"]
+  central <- tip_text(vd$interactive_text[vd$lvs == "Central point"])
   for (lv in levels(fx_tea()$sex)) expect_match(central, paste0(lv, ": "), fixed = TRUE)
 })
 
@@ -232,7 +232,7 @@ test_that("a yes/no battery shows one line per question, and a level named n doe
   d <- fx_tea()[1:6]
   for (v in names(d)) d[[v]] <- factor(ifelse(as.integer(d[[v]]) == 1, "y", "n"))
   vd <- md(fit_mca(d, 1:6), d)$vars_data
-  body  <- sub(".*Active variables:</b>\n", "", vd$interactive_text[1])
+  body  <- sub(".*Active variables:</b>\n", "", tip_text(vd$interactive_text[1]))
   lines <- strsplit(body, "\n")[[1]]
   expect_length(lines, 6L)
   expect_match(lines[1], "(breakfast)", fixed = TRUE)
@@ -247,7 +247,7 @@ test_that("a count prints in full, never in scientific notation", {
 
 test_that("a number in tooltip_vars_1lv prints its weighted mean", {
   vd <- md(fx_mca_wt(), fx_tea_wt(), tooltip_vars_1lv = age)$vars_data
-  central <- vd$interactive_text[vd$lvs == "Central point"]
+  central <- tip_text(vd$interactive_text[vd$lvs == "Central point"])
   mean <- stats::weighted.mean(fx_tea_wt()$age, fx_tea_wt()$w)
   expect_match(central, paste0("age (mean): ", format(round(mean, 1))), fixed = TRUE)
 })
@@ -266,7 +266,7 @@ test_that("a profile tooltip lists the answers the profile is made of", {
 
 test_that("a clust profile tooltip names its cluster and its rank within it", {
   ind <- fx_pd_clust()$ind_data
-  expect_match(ind$interactive_text[1], "^<b>Cluster: .+</b>\n<b>Answer profile n.1/[0-9]+</b>")
+  expect_match(ind$interactive_text[1], "^<b>Cluster [0-9]+</b>\n<b>Answer profile n.1/[0-9]+</b>")
 })
 
 # --- golden ------------------------------------------------------------------------------------
@@ -274,9 +274,37 @@ test_that("a clust profile tooltip names its cluster and its rank within it", {
 test_that("the rendered tooltip text is stable", {
   # Golden, because the tooltip IS the package: any change to the crosstab, the colouring or the
   # padding is a user-visible change and should have to be accepted deliberately.
-  txt <- tips(fx_pd_active())
+  txt <- lapply(tips(fx_pd_active()), tip_text)
   expect_snapshot(
     for (lv in c("breakfast breakfast", "breakfast Not.breakfast")) cat(lv, "\n", txt[[lv]],
                                                                          "\n\n", sep = "")
   )
+})
+
+# --- the layout of a body ------------------------------------------------------------------------
+
+test_that("a tooltip body is a table: a row per level, a variable of several rows ruled around", {
+  vd <- md(fit_mca(fx_tea()[c(1:6, 13)], 1:7), fx_tea(), sup_vars = SPC)$vars_data
+  body <- vd$interactive_text[vd$vars == "SPC"][1]
+  # the heading row carries the legend of the two figure columns
+  expect_match(body, paste0("^<table class=ggt><tr class=ggh><td><b>Active variables:</b>",
+                            "<td class=ggl>pct<td class=ggl>diff<td class=ggl>ratio<tr"))
+  expect_match(body, "<td>(\u00d7|\u00f7)[0-9]+\\.[0-9]{2}<tr")
+  # the central point is the population itself: no difference, no ratio, and no column for them
+  central <- vd$interactive_text[vd$role == "central"]
+  expect_match(central, "<td class=ggl>pct<tr", fixed = TRUE)
+  expect_false(grepl("ggl>diff", central, fixed = TRUE))
+  expect_match(body, "</table>$")
+  # no line break inside: ggiraph would turn it into a <br/>, pushed out above the table
+  expect_false(grepl("\n", body, fixed = TRUE))
+  # `Tea` has three levels, a block ruled above and below; a yes/no question is one row, ruled too
+  how <- levels(fx_tea()$Tea)
+  expect_match(body, paste0("<tr class=\"ggs\"><td>", how[1], "<td>"), fixed = TRUE)
+  expect_match(body, paste0("<tr class=\"gge\"><td>", how[length(how)], "<td>"), fixed = TRUE)
+  expect_match(body, "<tr class=\"ggs gge\"><td>breakfast<td>", fixed = TRUE)
+  # the widget carries the table's stylesheet, scoped to its own tooltips
+  local_null_device()
+  html <- quietly(ggi(quietly(ggmca(fx_mca(), fx_tea()))))$x$html
+  expect_match(html, "\\.tooltip_svg_[^ ]+ \\.ggt td \\{[^}]*tabular-nums")
+  expect_match(html, "tr.ggs td { border-top:", fixed = TRUE)
 })

@@ -98,6 +98,64 @@ test_that("type = 'points' builds on a plain call and with a table", {
     quietly(ggmca(fx_mca(), fx_tea(), active_tables = "active", type = "points"))))
 })
 
+# The names a graph repels: its ggrepel layers, and where ggrepel put each label once drawn.
+repel_layers <- function(p) {
+  Filter(function(l) inherits(l$geom, c("GeomTextRepel", "GeomLabelRepel")), p$layers)
+}
+repel_xy <- function(p) {
+  grid::grid.newpage()
+  grid::grid.draw(ggplot2::ggplotGrob(p))
+  grid::grid.force()
+  tr  <- grid::grid.get("textrepeltree", grep = TRUE, global = TRUE)
+  if (!inherits(tr, "gTree")) tr <- tr[[1]]
+  txt <- Filter(function(x) inherits(x, "text"), tr$children)
+  t(vapply(txt, function(x) c(grid::convertX(x$x, "mm", TRUE), grid::convertY(x$y, "mm", TRUE)),
+           numeric(2)))
+}
+
+test_that("a CA's active and supplementary names are one layer, so they repel each other", {
+  local_null_device()
+  # ggrepel repels within a layer only: two layers let the names overlap freely
+  for (ty in c("points", "labels")) {
+    p <- quietly(ggca(fx_ca_multi(), type = ty))
+    l <- repel_layers(p)
+    expect_length(l, 1)
+    expect_setequal(unique(l[[1]]$data$role), c("active", "sup"))
+    # a level too crowded is never silently left out
+    expect_identical(l[[1]]$geom_params$max.overlaps, Inf)
+  }
+  # in `points`, a name starts right of its point and avoids it; a level without one is centred
+  d <- repel_layers(quietly(ggca(fx_ca_multi())))[[1]]$data
+  expect_true(all(d$point_size[d$role == "active"] > 0))
+  expect_true(all(d$point_size[d$role == "sup"] == 0))
+  expect_true(all(d$nudge[d$role == "active"] > 0) && all(d$nudge[d$role == "sup"] == 0))
+  # in `labels`, only the coloured levels are boxed, in bold
+  d <- repel_layers(quietly(ggca(fx_ca_multi(), type = "labels")))[[1]]$data
+  expect_true(all(is.na(d$box_fill[d$role == "sup"])) && all(d$box_lwd[d$role == "sup"] == 0))
+  expect_true(all(grepl("bold", d$face[d$role == "active"])))
+  expect_false(any(grepl("bold", d$face[d$role == "sup"])))
+  # an MCA's points too: its active levels (no point) and its supplementary ones (points)
+  l <- repel_layers(quietly(ggmca(fx_mca(), fx_tea(), sup_vars = SPC, type = "points",
+                                  profiles = FALSE)))
+  expect_length(l, 1)
+  expect_setequal(unique(l[[1]]$data$role), c("active", "sup"))
+})
+
+test_that("a seed lays the names out the same every time, and another seed otherwise", {
+  local_null_device()
+  a <- repel_xy(quietly(ggca(fx_ca_multi())))
+  expect_identical(repel_xy(quietly(ggca(fx_ca_multi()))), a)
+  expect_false(isTRUE(all.equal(repel_xy(quietly(ggca(fx_ca_multi(), seed = 2))), a)))
+  # ggfacto() passes it on, and ggrepel leaves the session's random state alone
+  set.seed(42)
+  r1 <- stats::runif(1)
+  set.seed(42)
+  repel_xy(quietly(ggfacto(fx_ca_multi(), seed = 3)))
+  expect_identical(stats::runif(1), r1)
+  expect_identical(repel_layers(quietly(ggfacto(fx_ca_multi(), seed = 3)))[[1]]$geom_params$seed,
+                   3)
+})
+
 test_that("every documented type builds, and an undocumented one errors", {
   # The `type` vocabulary is the user-facing contract; "numbers" was removed because it mapped an
   # aesthetic to a column nothing ever created and so failed in every configuration.
@@ -126,6 +184,91 @@ test_that("out_lims_move moves the levels outside the limits to the edges", {
   expect_equal(nrow(moved$vars_data), nrow(fx_pd_plain()$vars_data) - 1L)   # the central point
   expect_true(all(moved$vars_data$`Dim 1` >= lim[1] & moved$vars_data$`Dim 1` <= lim[2]))
   expect_lt(nrow(kept$vars_data), nrow(moved$vars_data))
+})
+
+test_that("a moved level keeps its true place, and an arrow points there from the edge", {
+  local_null_device()
+  lim   <- c(-0.3, 0.3)
+  g     <- quietly(ggmca(fx_mca(), fx_tea(), xlim = lim, out_lims_move = TRUE, get_data = TRUE))
+  vd    <- g$vars_data
+  moved <- vd[vd$moved, ]
+  expect_gt(nrow(moved), 0)
+  expect_true(all(abs(moved$x_true) > 0.3 & abs(moved$`Dim 1`) == 0.3))
+  expect_equal(vd$x_true[!vd$moved], vd$`Dim 1`[!vd$moved])
+  # one arrow per moved level, outward: a little farther from the centre, along the true direction
+  a <- g$moved_coord
+  expect_equal(nrow(a), nrow(moved))
+  expect_true(all(sign(a$xend - a$`Dim 1`) == sign(a$x_true - a$`Dim 1`)))
+  expect_true(all(abs(a$xend) > 0.3 & abs(a$xend) < 0.3 + 0.05 * diff(lim) + 1e-9))
+  # its name is justified inward: ending on the right edge, starting on the left one
+  expect_equal(moved$lab_hjust, ifelse(moved$x_true > 0, 1, 0))
+  # drawn as an interactive segment carrying its variable's hover id
+  p <- quietly(ggmca(fx_mca(), fx_tea(), xlim = lim, out_lims_move = TRUE))
+  seg <- Filter(function(l) inherits(l$geom, "GeomInteractiveSegment"), p$layers)
+  expect_length(seg, 1)
+  expect_true(all(grepl("^ggr-active-", ggplot2::ggplot_build(p)$data[[
+    which(vapply(p$layers, function(l) inherits(l$geom, "GeomInteractiveSegment"), TRUE))]]$data_id)))
+})
+
+test_that("no arrow, and no trace of a move, without out_lims_move", {
+  local_null_device()
+  g <- quietly(ggmca(fx_mca(), fx_tea(), xlim = c(-0.3, 0.3), get_data = TRUE))
+  expect_null(g$moved_coord)
+  expect_false(any(c("moved", "x_true", "lab_hjust") %in% names(g$vars_data)))
+  p <- quietly(ggmca(fx_mca(), fx_tea(), xlim = c(-0.3, 0.3)))
+  expect_false(any(vapply(p$layers, function(l) inherits(l$geom, "GeomInteractiveSegment"), TRUE)))
+})
+
+test_that("a CA's moved levels get their arrow too, and their names stay inside", {
+  local_null_device()
+  g <- quietly(ggca(fx_ca_multi(), xlim = c(-0.2, 0.2), ylim = c(-0.2, 0.2), out_lims_move = TRUE,
+                    get_data = TRUE))
+  expect_gt(nrow(g$moved_coord), 0)
+  expect_no_error(ggplot2::ggplot_build(quietly(
+    ggca(fx_ca_multi(), xlim = c(-0.2, 0.2), ylim = c(-0.2, 0.2), out_lims_move = TRUE))))
+})
+
+test_that("suggest_lims() frames on the active levels and says what lies outside", {
+  local_null_device()
+  # a rare level alone at the end of an axis: the analysis, not the frame, is to be reviewed
+  expect_identical(isolated_levels(c(-0.2, -0.1, 0.05, 0.1, 0.15, 0.2, 0.18, 1.5), 1.5),
+                   c(rep(FALSE, 7), TRUE))
+  # a continuous tail is not isolated
+  expect_false(any(isolated_levels(c(-1, -0.8, -0.6, -0.4, 0.4, 0.6, 0.8, 1), 1.5)))
+  # below six levels, nothing is
+  expect_false(any(isolated_levels(c(-0.1, 0.1, 5), 1.5)))
+  # the frame holds the core and the centre, rounded outward
+  expect_equal(frame_lim(c(-0.21, 0.33, 2), c(TRUE, TRUE, FALSE), rep(FALSE, 3)), c(-0.22, 0.34))
+  # a supplementary level a little beyond widens the frame; a far one does not
+  expect_equal(frame_lim(c(-0.2, 0.3, 0.35, 2), c(TRUE, TRUE, FALSE, FALSE),
+                         c(FALSE, FALSE, TRUE, TRUE)), c(-0.2, 0.36))
+
+  l <- suggest_lims(fx_mca(), fx_tea(), lang = "en")
+  expect_s3_class(l, "ggfacto_lims")
+  expect_true(all(c("vars", "lvs", "role", "share", "x", "y", "diagnosis") %in% names(l$outside)))
+  expect_true(all(l$outside$diagnosis %in% c("rare", "axis", "keep", "sup", "clust", "profile")))
+  if (nrow(l$outside) != 0) {
+    expect_length(l$xlim, 2)
+    expect_true(l$xlim[1] <= 0 && l$xlim[2] >= 0)
+  }
+  expect_output(print(l), "Axes 1 and 2")
+})
+
+test_that("suggest_lims() reads a circle of correlations and a graph without active levels", {
+  local_null_device()
+  acp <- fx_pca2()
+  expect_s3_class(suggest_lims(acp, profiles = FALSE), "ggfacto_lims")
+  # no arrow drawn: the supplementary levels and the cloud frame, never a frame of zero width
+  expect_equal(frame_lim(c(0.5, -0.4, 1), rep(FALSE, 3), c(TRUE, TRUE, FALSE)), c(-0.4, 0.5))
+  l <- suggest_lims(acp, data = fx_cars(), sup_vars = cyl, variables = FALSE)
+  if (!is.null(l$xlim)) expect_gt(diff(l$xlim), 0)
+})
+
+test_that("a vars_data built by hand, without the newer columns, draws without a warning", {
+  local_null_device()
+  pd <- ggmca_data(fx_mca(), fx_tea(), sup_vars = SPC)
+  pd$vars_data$lv_rank <- NULL
+  expect_no_warning(ggmca_plot(pd))
 })
 
 test_that("the largest point is sized from the drawn points' weights, unless a size is given", {
@@ -280,12 +423,13 @@ test_that("the ggfacto_widget tag sits where neither dispatch nor htmlwidgets is
 })
 
 test_that("a tooltip keeps its lines in ggiraph, and its width near the right edge", {
-  # ggiraph leaves "\n" alone in a text that both starts and ends with a tag, taking it for html
-  expect_identical(ggiraph_text(c("<b>a</b>\nb", "<b>a</b>\n<b>b</b>")),
-                   c("<b>a</b>\nb", paste0("<b>a</b>\n<b>b</b>", unbrk)))
+  # ggiraph leaves "\n" alone in a text that both starts and ends with a tag, taking it for html:
+  # the breaks are made before, every one
+  expect_identical(ggiraph_text(c("<b>a</b>\nb", "<b>a</b>\n<table></table>")),
+                   c("<b>a</b><br/>b", "<b>a</b><br/><table></table>"))
   local_null_device()
   pts <- suppressMessages(ggpca(fx_pca2(), get_data = TRUE))$profiles_coord$interactive_text
-  expect_false(any(grepl(">$", pts)))
+  expect_false(any(grepl("\n", pts, fixed = TRUE)))
   css <- quietly(ggi(quietly(ggmca(fx_mca()))))$x$settings$tooltip$css
   expect_match(css, "white-space:nowrap", fixed = TRUE)
 })
@@ -297,6 +441,9 @@ test_that("a tooltip's bold text keeps its colour against the host page's rule o
   svgid <- regmatches(html, regexpr("(?<=<svg )[^>]*?id='\\K[^']+", html, perl = TRUE))
   expect_match(html, paste0(".tooltip_", svgid, " b"), fixed = TRUE)
   expect_match(html, "color:inherit !important", fixed = TRUE)
+  # an open line catches the pointer on its stroke, not over the area its points enclose
+  expect_match(html, paste0("#", svgid, " polyline[data-id] { pointer-events:visibleStroke; }"),
+               fixed = TRUE)
 })
 
 test_that("ggi passes a graph that is already interactive through unchanged", {
@@ -332,6 +479,45 @@ test_that("ggsave2 writes a non-empty file", {
   expect_gt(file.info(f)$size, 1000)
 })
 
+test_that("plot_path keeps a directory with dots, and a name's own extension wins over xt", {
+  # `C:/Users/jean.dupont`, or `dir = "."`: the path was cut at its first dot
+  dir <- file.path(withr::local_tempdir(), "jean.dupont")
+  p <- function(...) quietly(plot_path(dir = dir, ...))
+  expect_identical(p(name = "plan"), file.path(dir, "plan.png"))
+  expect_identical(p(name = "plan.svg"), file.path(dir, "plan.svg"))
+  expect_identical(p(name = "plan", extension = "pdf"), file.path(dir, "plan.pdf"))
+  file.create(file.path(dir, "plan.svg"))
+  # a taken name is numbered, its extension kept
+  expect_identical(p(name = "plan.svg"), file.path(dir, "plan1.svg"))
+  expect_identical(p(name = "plan.svg", replace = TRUE), file.path(dir, "plan.svg"))
+  withr::with_dir(dir, expect_identical(quietly(plot_path(dir = ".", name = "x")), "./x.png"))
+})
+
+test_that("ggsave2 saves in the format its name says, in a directory with dots", {
+  local_null_device()
+  dir <- file.path(withr::local_tempdir(), "a.b")
+  quietly(ggsave2(quietly(ggmca(fx_mca(), profiles = FALSE)), dir = dir, name = "plan.pdf",
+                  open = FALSE))
+  expect_identical(list.files(dir), "plan.pdf")
+})
+
+test_that("a widget lights what is hovered in one gold, the exercises' targets'", {
+  local_null_device()
+  w <- quietly(ggi(quietly(ggmca(fx_mca(), profiles = FALSE))))
+  css <- w$x$settings$hover$css
+  expect_match(css, hover_gold(), fixed = TRUE)
+  expect_false(grepl("d2b200|ffe348|8b7500|orange", css))
+  # a text: a deeper gold, bold, a white halo; never a pulse. A mark pulses.
+  expect_match(css, paste0("text.hover_data_SVGID_ { fill:#ce9c03;stroke:#ffffff;stroke-width:3px;",
+                           "stroke-opacity:0.95;stroke-linejoin:round;paint-order:stroke;",
+                           "font-weight:bold; }"), fixed = TRUE)
+  expect_match(css, "circle.hover_data_SVGID_ { fill:#e6ae02;stroke:#e6ae02;stroke-width:1px;animation:ggpulse", fixed = TRUE)
+  # a cluster's box thickens its border, a css of its own
+  d <- dplyr::mutate(fx_tea(), cl = hierarchical_clust(fx_mca(), ncp = 2, nb_clust = 3, tree = FALSE))
+  html <- quietly(ggi(quietly(ggmca(fx_mca(), d, clust = cl, profiles = FALSE))))$x$html
+  expect_match(html, "polygon.hover_data_[^{]*\\{ stroke:#e6ae02;animation:ggpulse[^}]*stroke-width:2.5px;")
+})
+
 test_that("ggi and ggsave2 tolerate a plain ggplot, which carries no hints at all", {
   local_null_device()
   plain <- ggplot2::ggplot(mtcars, ggplot2::aes(mpg, hp)) + ggplot2::geom_point()
@@ -360,6 +546,20 @@ test_that("the 3D graphs build when plotly is available", {
   local_null_device()
   expect_s3_class(quietly(ggmca_3d(fx_mca(), fx_tea())), "plotly")
   expect_s3_class(quietly(ggpca_3d(fx_pca())), "plotly")
+})
+
+test_that("the 3D graphs follow reverse_axes(), on every axis they draw", {
+  skip_if_not_installed("plotly")
+  local_null_device()
+  coords <- function(p, axis) {
+    d <- plotly::plotly_build(p)$x$data
+    sort(suppressWarnings(as.numeric(unlist(lapply(d, function(t)
+      if (identical(t$mode, "markers")) t[[axis]])))))
+  }
+  expect_equal(coords(quietly(ggmca_3d(reverse_axes(fx_mca(), 3), fx_tea())), "z"),
+               sort(-coords(quietly(ggmca_3d(fx_mca(), fx_tea())), "z")))
+  expect_equal(coords(quietly(ggpca_3d(reverse_axes(fx_pca(), 1))), "x"),
+               sort(-coords(quietly(ggpca_3d(fx_pca())), "x")))
 })
 
 test_that("ggmca_3d draws in two dimensions too, with no 3D attribute left over", {
@@ -429,3 +629,118 @@ test_that("proj refuses a name the graph does not print, and builds in every lev
   expect_s3_class(quietly(ggfacto(fx_ca(), proj = TRUE, interactive = TRUE)), "girafe")
 })
 
+
+test_that("a hovered text is underlined, the underline pulsing with the marks", {
+  local_null_device()
+  w <- quietly(ggi(quietly(ggmca(fx_mca(), fx_tea(), sup_vars = SPC, profiles = FALSE))))
+  html  <- w$x$html
+  svgid <- regmatches(html, regexpr("(?<=<svg )[^>]*?id='\\K[^']+", html, perl = TRUE))
+  expect_match(html, "@keyframes ggpulse", fixed = TRUE)
+  # one rule per hover id of a text, which shows its underline while that id is hovered
+  expect_match(html, paste0("#", svgid, ":has([data-id='1'].hover_data_", svgid,
+                            ") [data-under='1'] { visibility:visible; animation:ggpulse"),
+               fixed = TRUE)
+  expect_match(html, "prefers-reduced-motion: reduce", fixed = TRUE)
+  # the browser draws the underlines: a hook run once the widget is laid out
+  expect_true(any(grepl("gg-under", vapply(w$jsHooks$render, `[[`, "", "code"), fixed = TRUE)))
+})
+
+# --- the widget: its page, its roles, its buttons ------------------------------------------------
+
+test_that("a widget is laid out on ggsave2()'s 21 cm page, whatever the device", {
+  # The text's size on screen is its mm x container / page: dev.size() made it depend on the Plots
+  # pane, and 1.4 times larger in a 7 in knitr widget than in the course's 10 in images.
+  grDevices::pdf(NULL, width = 4, height = 4)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  p <- quietly(ggmca(fx_mca(), profiles = FALSE))
+  html <- quietly(ggi(p))$x$html
+  expect_match(html, "viewBox='0 0 595.28 ", fixed = TRUE)
+  expect_match(quietly(ggi(p, width = 10))$x$html, "viewBox='0 0 283.46 ", fixed = TRUE)
+  expect_identical(formals(ggmca)$text_size, 3.5)
+})
+
+test_that("a clustered point keeps its zero contour in the widget, as in the image", {
+  # ggiraph writes no stroke-width for a stroke of 0, and SVG's default is 1: the points of a
+  # cluster took a contour that made them larger and more saturated than in the image.
+  local_null_device()
+  d <- dplyr::mutate(fx_tea(), cl = hierarchical_clust(fx_mca(), ncp = 2, nb_clust = 3, tree = FALSE))
+  html <- quietly(ggi(quietly(ggmca(fx_mca(), d, clust = cl))))$x$html
+  pts <- regmatches(html, gregexpr("<circle [^>]*data-ggrole='profiles'[^>]*>", html))[[1]]
+  expect_true(length(pts) > 0)
+  expect_true(all(grepl("stroke-width='0'", pts, fixed = TRUE)))
+  # a width that is written is left alone
+  expect_identical(zero_strokes("<line x1='0' stroke='#000' stroke-width='1'/>"),
+                   "<line x1='0' stroke='#000' stroke-width='1'/>")
+})
+
+test_that("a point of a cloud without clusters has its own hover id, a clustered one its cluster's", {
+  pd <- md(fx_mca(), fx_tea())
+  expect_identical(pd$ind_data$id, 10000L + seq_len(nrow(pd$ind_data)))
+  cl <- fx_pd_clust()
+  expect_true(all(cl$ind_data$id %in% cl$vars_data$id[cl$vars_data$role == "clust"]))
+})
+
+test_that("every element of a widget says its role, and the hover ids stay bare", {
+  local_null_device()
+  d <- dplyr::mutate(fx_tea(), cl = hierarchical_clust(fx_mca(), ncp = 2, nb_clust = 3, tree = FALSE))
+  html <- quietly(ggi(quietly(ggmca(fx_mca(), d, sup_vars = SPC, clust = cl))))$x$html
+  expect_false(grepl("ggr-", html, fixed = TRUE))
+  for (r in c("profiles", "active", "sup", "clust")) {
+    expect_match(html, paste0("data-ggrole='", r, "'"), fixed = TRUE)
+  }
+  # a cluster's points and its label share its id, and each keeps its own role
+  id <- regmatches(html, regexpr("(?<=data-id=')100[0-9]{2}(?=' data-ggrole='clust')", html,
+                                 perl = TRUE))
+  expect_match(html, paste0("<circle [^>]*data-id='", id, "' data-ggrole='profiles'"))
+  # a layer's own hover css (an ordered variable's line) is keyed on the bare id
+  expect_false(grepl("data-id = \"ggr", html))
+  # one rule per role hides it while the svg carries its class
+  svgid <- regmatches(html, regexpr("(?<=<svg )[^>]*?id='\\K[^']+", html, perl = TRUE))
+  expect_match(html, paste0("#", svgid, ".ggoff-sup [data-ggrole='sup'] { display:none !important; }"),
+               fixed = TRUE)
+})
+
+test_that("a CA's levels coloured by a cluster hide with the active variables, its label apart", {
+  local_null_device()
+  ac <- fx_ca_multi()
+  cl <- hierarchical_clust(ac, ncp = 2, nb_clust = 3, tree = FALSE)
+  html <- quietly(ggi(quietly(ggca(ac, clust = cl))))$x$html
+  ids <- unique(regmatches(html, gregexpr("(?<=data-id=')100[0-9]{2}(?=' data-ggrole='clust')",
+                                          html, perl = TRUE))[[1]])
+  expect_length(ids, 3L)
+  expect_true(all(vapply(ids, function(i) grepl(paste0("data-id='", i, "' data-ggrole='active'"),
+                                                html, fixed = TRUE), logical(1))))
+})
+
+test_that("a widget carries the buttons that hide a role, in the graph's language", {
+  local_null_device()
+  p <- quietly(ggmca(fx_mca(), fx_tea(), sup_vars = SPC))
+  code <- function(w) vapply(w$jsHooks$render, `[[`, "", "code")
+  w <- quietly(ggi(p))
+  expect_true(any(grepl("gg-toggles", code(w), fixed = TRUE)))
+  hook <- w$jsHooks$render[[which(grepl("gg-toggles", code(w), fixed = TRUE))]]
+  expect_identical(hook$data$sup, "Supplementary variables")
+  # the stylesheet rides a single-quoted JavaScript string: a quote would end it
+  expect_false(grepl("['\"]", toggles_css()))
+  expect_match(hook$code, "gg-tog-or", fixed = TRUE)
+  # the switch of the tooltips: hover or click, hiding ggiraph's tooltip by its class alone
+  expect_match(hook$data$tip_hover, "^Tooltips on hover")
+  expect_match(hook$code, "ev.stopPropagation()", fixed = TRUE)
+  expect_match(hook$code, "ggtip-click-", fixed = TRUE)
+  # tooltips on click by default; `tooltips` or the option for the hover; without buttons, the
+  # script still carries the mode
+  expect_identical(hook$data$tip_mode, "click")
+  expect_identical(hook$data$bar, TRUE)
+  hook_of <- function(w) w$jsHooks$render[[which(grepl("gg-toggles", code(w), fixed = TRUE))]]
+  expect_identical(hook_of(quietly(ggi(p, tooltips = "hover")))$data$tip_mode, "hover")
+  withr::with_options(list(ggfacto.tooltips = "hover"),
+                      expect_identical(hook_of(quietly(ggi(p)))$data$tip_mode, "hover"))
+  expect_error(ggi(p, tooltips = "never"))
+  expect_identical(hook_of(quietly(ggi(p, toggles = FALSE)))$data$bar, FALSE)
+  plain <- ggplot2::ggplot(mtcars, ggplot2::aes(mpg, hp)) + ggplot2::geom_point()
+  expect_false(any(grepl("gg-toggles", code(quietly(ggi(plain))), fixed = TRUE)))
+  skip_if_no_gettext()
+  fr <- quietly(ggmca(fx_mca(), fx_tea(), sup_vars = SPC, lang = "fr"))
+  expect_identical(attr(fr, "ggfacto_toggles")[["sup"]], "Variables suppl\u00e9mentaires")
+  expect_match(attr(fr, "ggfacto_toggles")[["tip_click"]], "^Bulles au clic")
+})
