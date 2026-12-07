@@ -12,7 +12,7 @@ Patch update, shortly after 0.5.0: it fixes problems met in teaching with 0.5.0 
   - Ubuntu Linux LTS, R-release
   - Ubuntu Linux LTS, R-oldrel-1
 
-* win-builder (R-devel): <FILL>
+* win-builder (R-devel): [https://win-builder.r-project.org/3tqypJWX60f8/](https://win-builder.r-project.org/3tqypJWX60f8/)
 
 * rhub: [https://github.com/BriceNocenti/ggfacto/actions/runs/47909172008](https://github.com/BriceNocenti/ggfacto/actions/runs/47909172008)
   Platforms run: nold, atlas, mkl, donttest, ubuntu-next, ubuntu-release.
@@ -28,7 +28,7 @@ Patch update, shortly after 0.5.0: it fixes problems met in teaching with 0.5.0 
   - No Error, no Warning, no Note.
 
 * win-builder
-  - <FILL>
+  - No Error, no Warning, 1 Note: "Days since last update: 3", as above.
 
 * rhub
   - No Error, no Warning, no Note.
