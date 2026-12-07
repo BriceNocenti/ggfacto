@@ -1,37 +1,37 @@
-## New version 0.5.0
+## New version 0.5.1
 
-Minor update: new arguments for correspondence analysis and graphs, and richer tooltips. No change breaks former code.
+Patch update, shortly after 0.5.0: it fixes problems met in teaching with 0.5.0 during the following week (text too large in interactive graphs, overlapping labels, `ggsave2()` paths), with two small helper functions. Former code keeps working; only the column names of `clust_tab()` change, to those of `tabxplor::tab()`.
 
 ## Test environments
 * local WSL2 Ubuntu install, R 4.6.1
 
-* github Actions (PR merge) : [https://github.com/BriceNocenti/ggfacto/actions/runs/47299311387](https://github.com/BriceNocenti/ggfacto/actions/runs/47299311387)
+* github Actions (PR merge) : <FILL>
   - macOS, R-release
   - Microsoft Windows Server, R-release
   - Ubuntu Linux LTS, R-devel
   - Ubuntu Linux LTS, R-release
   - Ubuntu Linux LTS, R-oldrel-1
 
-* win-builder (R-devel): [https://win-builder.r-project.org/20Rwby9aM3tB/](https://win-builder.r-project.org/20Rwby9aM3tB/)
+* win-builder (R-devel): <FILL>
 
-* rhub: [https://github.com/BriceNocenti/ggfacto/actions/runs/47301036435](https://github.com/BriceNocenti/ggfacto/actions/runs/47301036435)
+* rhub: <FILL>
   Platforms run: nold, atlas, mkl, donttest, ubuntu-next, ubuntu-release.
 
 ## R CMD check results
 * local (devtools::check(manual = TRUE, remote = TRUE, incoming = TRUE)):
-  - No Error, no Warning, no Note.
+  - No Error, no Warning, 1 Note: "Days since last update: 3", the reason of this patch update, above.
 
 * local, with `_R_CHECK_DEPENDS_ONLY_=true` (the `nosuggests` check):
   - No Error, no Warning, no Note.
 
 * github Actions :
-  - No Error, no Warning, no Note.
+  - <FILL>
 
 * win-builder
-  - No Error, no Warning, no Note.
+  - <FILL>
 
 * rhub
-  - No Error, no Warning, no Note.
+  - <FILL>
 
 ## Downstream dependencies
 There are currently no downstream dependencies for this package.

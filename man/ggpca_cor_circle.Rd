@@ -16,7 +16,8 @@ ggpca_cor_circle(
   title,
   xlim,
   ylim,
-  seed = 1
+  seed = 1,
+  get_data = FALSE
 )
 }
 \arguments{
@@ -46,6 +47,8 @@ By default, the axes turned by \code{\link{reverse_axes}} on the analysis; `FALS
 
 \item{seed}{The seed of the names' layout: a graph is always laid out the same. When names
 still overlap, try another one (\code{seed = 2}, \code{3}...).}
+
+\item{get_data}{Returns the data frames of the graph instead of the graph itself.}
 }
 \value{
 A \code{\link[ggplot2]{ggplot}}, or an html widget with `interactive = TRUE`.

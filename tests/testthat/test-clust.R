@@ -355,6 +355,10 @@ test_that("the former form -- HCPC_tab(), or a data frame first -- still works, 
   expect_identical(as.character(by_position), new)
   expect_identical(as.character(clust_tab(data = d, row_vars = rows(), clust = "clust")), new)
   expect_identical(as.character(d |> clust_tab(rows(), clust)), new)
+  # its columns keep their former names, which former code groups and selects by
+  expect_identical(names(old)[c(1:2, ncol(old))], c("variables", "lvs", "Ensemble"))
+  expect_identical(dplyr::group_vars(old), "variables")
+  expect_no_error(dplyr::select(dplyr::ungroup(by_position), variables, lvs, Ensemble))
   # rows without a cluster are left out
   d$clust[1:10] <- NA
   expect_identical(as.character(HCPC_tab(d, rows(), clust)),

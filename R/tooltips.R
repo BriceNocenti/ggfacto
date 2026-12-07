@@ -385,7 +385,9 @@ point_tooltips <- function(heading, count, wcount, lines) {
 #' @noRd
 clust_heading <- function(clust) {
   x <- as.character(clust)
+  # the default exactly, its stem then digits: a name of one's own ("Classe moyenne") keeps its label
   stems <- unique(c("Cluster ", sub("%s", "", gettext("Cluster %s"), fixed = TRUE)))
-  is_default <- Reduce(`|`, lapply(stems, function(s) startsWith(x, s)))
+  is_default <- Reduce(`|`, lapply(stems, function(s)
+    str_detect(x, str_c("^", s, "[0-9]+$")) %in% TRUE))
   ifelse(!is.na(x) & is_default, x, gettextf("Cluster: %s", x))
 }

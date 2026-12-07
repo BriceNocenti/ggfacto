@@ -42,6 +42,7 @@ reference:
   - ggfacto
   - name_axes
   - reverse_axes
+  - suggest_lims
   - hierarchical_clust
   - clust_tab
 - title: Principal component analysis

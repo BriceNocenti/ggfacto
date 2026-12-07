@@ -254,6 +254,23 @@ test_that("suggest_lims() frames on the active levels and says what lies outside
   expect_output(print(l), "Axes 1 and 2")
 })
 
+test_that("suggest_lims() reads a circle of correlations and a graph without active levels", {
+  local_null_device()
+  acp <- fx_pca2()
+  expect_s3_class(suggest_lims(acp, profiles = FALSE), "ggfacto_lims")
+  # no arrow drawn: the supplementary levels and the cloud frame, never a frame of zero width
+  expect_equal(frame_lim(c(0.5, -0.4, 1), rep(FALSE, 3), c(TRUE, TRUE, FALSE)), c(-0.4, 0.5))
+  l <- suggest_lims(acp, data = fx_cars(), sup_vars = cyl, variables = FALSE)
+  if (!is.null(l$xlim)) expect_gt(diff(l$xlim), 0)
+})
+
+test_that("a vars_data built by hand, without the newer columns, draws without a warning", {
+  local_null_device()
+  pd <- ggmca_data(fx_mca(), fx_tea(), sup_vars = SPC)
+  pd$vars_data$lv_rank <- NULL
+  expect_no_warning(ggmca_plot(pd))
+})
+
 test_that("the largest point is sized from the drawn points' weights, unless a size is given", {
   expect_identical(auto_size_max(c(1, 1, 1)), 1.5)                  # equal weights
   expect_identical(auto_size_max(c(1, 1, 2, 9)), 4)                 # a mild spread keeps 4
@@ -529,6 +546,20 @@ test_that("the 3D graphs build when plotly is available", {
   local_null_device()
   expect_s3_class(quietly(ggmca_3d(fx_mca(), fx_tea())), "plotly")
   expect_s3_class(quietly(ggpca_3d(fx_pca())), "plotly")
+})
+
+test_that("the 3D graphs follow reverse_axes(), on every axis they draw", {
+  skip_if_not_installed("plotly")
+  local_null_device()
+  coords <- function(p, axis) {
+    d <- plotly::plotly_build(p)$x$data
+    sort(suppressWarnings(as.numeric(unlist(lapply(d, function(t)
+      if (identical(t$mode, "markers")) t[[axis]])))))
+  }
+  expect_equal(coords(quietly(ggmca_3d(reverse_axes(fx_mca(), 3), fx_tea())), "z"),
+               sort(-coords(quietly(ggmca_3d(fx_mca(), fx_tea())), "z")))
+  expect_equal(coords(quietly(ggpca_3d(reverse_axes(fx_pca(), 1))), "x"),
+               sort(-coords(quietly(ggpca_3d(fx_pca())), "x")))
 })
 
 test_that("ggmca_3d draws in two dimensions too, with no 3D attribute left over", {

@@ -105,6 +105,9 @@ test_that("a graph's words are English when asked in English", {
   expect_true(any(startsWith(w$tips, "<b>Central point</b>")))
   # a cluster hierarchical_clust() left unnamed says "Cluster 2" itself, with no "Cluster:" before it
   expect_match(w$points[1], "^<b>Cluster [0-9]+</b>\n<b>Answer profile n\u00b0")
+  # a name of one's own that merely starts like the default keeps its label
+  expect_identical(clust_heading(c("Cluster 2", "Cluster of retirees")),
+                   c("Cluster 2", "Cluster: Cluster of retirees"))
   p <- quietly(ggmca(fx_mca(), lang = "en"))
   expect_match(p$labels$x, "^Axe 1 \\([0-9.]+%\\)$")
 })

@@ -157,6 +157,7 @@ PCA2 <- principal_component_analysis
 #' @param xlim,ylim Horizontal and vertical limits, as numeric vectors of length 2.
 #' @param seed The seed of the names' layout: a graph is always laid out the same. When names
 #' still overlap, try another one (\code{seed = 2}, \code{3}...).
+#' @param get_data Returns the data frames of the graph instead of the graph itself.
 #'
 #' @return A \code{\link[ggplot2]{ggplot}}, or an html widget with `interactive = TRUE`.
 #' @export
@@ -169,7 +170,7 @@ PCA2 <- principal_component_analysis
 #' ggpca_cor_circle(res.pca) |> ggi()  # interactive
 ggpca_cor_circle <- function(res.pca, axes = c(1, 2), proj = FALSE, interactive = FALSE,
                              text_size = 3.5, lang = NULL, axes_names = NULL, axes_reverse = NULL,
-                             title, xlim, ylim, seed = 1) {
+                             title, xlim, ylim, seed = 1, get_data = FALSE) {
   if (!inherits(res.pca, "PCA")) stop(
     "ggpca_cor_circle() draws a principal component analysis, made with ",
     "principal_component_analysis() or FactoMineR::PCA().", call. = FALSE)
@@ -183,8 +184,9 @@ ggpca_cor_circle <- function(res.pca, axes = c(1, 2), proj = FALSE, interactive 
     pd
   })
   p <- ggmca_plot(plot_data, axes = axes, axes_names = axes_names, axes_reverse = axes_reverse,
-                  text_size = text_size, title = title, xlim = xlim, ylim = ylim, seed = seed)
-  if (interactive) ggi(p) else p
+                  text_size = text_size, title = title, xlim = xlim, ylim = ylim, seed = seed,
+                  get_data = get_data)
+  if (interactive && !get_data) ggi(p) else p
 }
 
 # The active variables as vectors: their correlations with the axes (the circle's coordinates),

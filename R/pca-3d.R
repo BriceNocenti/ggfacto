@@ -86,6 +86,7 @@ ggpca_3d <- function(res.pca, axes = c(1, 2, 3),
 
   D2 <- length(axes) == 2 ; stopifnot(length(axes) %in% 2:3 )
   if (D2) axes <- c(axes, NA)
+  res.pca <- reverse_fit(res.pca)
 
   ind_coords <- res.pca$ind$coord |> as.data.frame() |>
     tibble::rownames_to_column("name") |>
@@ -1299,4 +1300,19 @@ ggpca_3d <- function(res.pca, axes = c(1, 2, 3),
   #       )
   #     )
 
+}
+
+# The axes reverse_axes() turned, turned in the fit itself: the 3D view reads its coordinates
+# straight from it (individuals, variables, the singular vectors).
+#' @keywords internal
+#' @noRd
+reverse_fit <- function(res.pca) {
+  for (k in as.integer(res.pca$axes_reverse)) {
+    for (m in list(c("ind", "coord"), c("var", "coord"), c("var", "cor"), c("svd", "U"),
+                   c("svd", "V"))) {
+      x <- res.pca[[m[1]]][[m[2]]]
+      if (!is.null(x) && k <= ncol(x)) res.pca[[m[1]]][[m[2]]][, k] <- -x[, k]
+    }
+  }
+  res.pca
 }

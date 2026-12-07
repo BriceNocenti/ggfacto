@@ -70,13 +70,13 @@ suggest_lims <- function(res, ..., axes = c(1, 2), gap = 2, lang = NULL) {
   d2 <- paste("Dim", axes[2])
 
   vd  <- g$vars_data
+  # a column the graph has not (a circle of correlations draws no level at all), at its length
+  col <- function(name, fill) if (is.null(vd[[name]])) rep(fill, nrow(vd)) else vd[[name]]
   pts <- data.frame(vars = as.character(vd$vars), lvs = as.character(vd$lvs),
-                    role = as.character(vd$role),
-                    weight = if (is.null(vd$wcount)) NA_real_ else as.numeric(vd$wcount),
+                    role = as.character(vd$role), weight = as.numeric(col("wcount", NA_real_)),
                     x = vd[[d1]], y = vd[[d2]],
-                    ctr_x = if (is.null(vd$ctr_x)) NA_real_ else vd$ctr_x,
-                    ctr_y = if (is.null(vd$ctr_y)) NA_real_ else vd$ctr_y,
-                    side = if ("side" %in% names(vd)) as.character(vd$side) else NA_character_,
+                    ctr_x = col("ctr_x", NA_real_), ctr_y = col("ctr_y", NA_real_),
+                    side = as.character(col("side", NA_character_)),
                     stringsAsFactors = FALSE)
   # a PCA's variables are its actives, its arrows rescaled onto the cloud
   if (!is.null(g$vectors_coord) && nrow(g$vectors_coord) != 0) pts <- rbind(pts, data.frame(
@@ -158,14 +158,19 @@ isolated_levels <- function(v, gap, ref = v) {
 #' @keywords internal
 #' @noRd
 frame_lim <- function(v, core, near, w_cloud = NULL, v_cloud = NULL) {
+  # a graph drawing no active level (a PCA biplot without its arrows) is framed on its
+  #   supplementary levels and clusters, and its cloud
+  if (!any(core %in% TRUE)) core <- near
   r <- range(c(0, v[core]), na.rm = TRUE)
   span <- diff(r)
-  # an axis without variance (an analysis of one dimension) has no frame to propose
-  if (!is.finite(span) || span < 1e-10) return(r)
-  nv <- v[near]
-  nv <- nv[!is.na(nv) & nv >= r[1] - 0.15 * span & nv <= r[2] + 0.15 * span]
-  r <- range(c(r, nv))
+  if (is.finite(span) && span >= 1e-10) {
+    nv <- v[near]
+    nv <- nv[!is.na(nv) & nv >= r[1] - 0.15 * span & nv <= r[2] + 0.15 * span]
+    r <- range(c(r, nv))
+  }
   if (length(v_cloud) != 0) r <- range(c(r, weighted_quantile(v_cloud, w_cloud, c(0.025, 0.975))))
+  # an axis without variance (an analysis of one dimension) has no frame to propose
+  if (!is.finite(diff(r)) || diff(r) < 1e-10) return(r)
   step <- 10^floor(log10(diff(r))) / 5
   # rounded outward, with a hair of tolerance so a level on a round value stays inside
   c(floor(r[1] / step + 1e-9) * step, ceiling(r[2] / step - 1e-9) * step)

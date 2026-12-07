@@ -785,7 +785,9 @@ facet_points <- function(sup1_individuals, sup1) {
 #' @noRd
 ordered_paths <- function(vars_data, ordered_path, dim1, dim2) {
   roles <- switch(ordered_path, sup = "sup", all = c("sup", "active"), none = character())
-  if (is.null(vars_data$lv_rank)) return(NULL)
+  # WARNING: `[[`, not `$`: a vars_data a user built for ggmca_plot() has no lv_rank, and `$` on
+  #   a tibble warns about it.
+  if (is.null(vars_data[["lv_rank"]])) return(NULL)
   d <- vars_data[!is.na(vars_data$lv_rank) & vars_data$role %in% roles &
                    !is.na(vars_data[[rlang::as_name(dim1)]]) &
                    !is.na(vars_data[[rlang::as_name(dim2)]]), ]

@@ -21,7 +21,8 @@
 #   - clust_tab() reads the analysis -- its active variables, weights and fitted rows -- so nothing
 #     is given twice. HCPC_tab() and a data frame given first are the former form, on one builder.
 #     Its columns are tab()'s own -- `row_var`, `levels`, the clusters under the user's column
-#     name, `Total` -- which formations_stat's get_clust() reads by name.
+#     name, `Total` -- which formations_stat's get_clust() reads by name; HCPC_tab()'s keep their
+#     former names, `variables`, `lvs`, `clust`, `Ensemble`.
 # See: CLAUDE.md section ggfacto architecture > The FactoMineR contract, and
 #   dev/hierarchical_clustering.md for the design of the workflow and the options weighed.
 
@@ -512,14 +513,14 @@ HCPC_tab <- function(data, row_vars = character(), clust, wt, excl = NA,
   if (length(clust$name) == 0) stop("`clust` is required: the variable with the clusters.",
                                     call. = FALSE)
   clust_tab_build(clust$data, row_vars, clust$name, wt, excl, color, pct, row_tot, cleannames,
-                  ...)
+                  ..., former = TRUE)
 }
 
 # The table itself, from names alone -- the variables, the clusters and the weights as strings.
 # It is tabxplor's: a number enters as a MEAN column and is transposed into a mean row, a factor
 # needs no transposition at all.
 clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot, cleannames,
-                            ...) {
+                            ..., former = FALSE) {
   if (is.null(row_tot)) row_tot <- gettext("% of population")
   # WARNING: the clusters are tabulated under the name `clust` and given back their own name as
   #   col_var at the end (tidy()). tabxplor <= 2.0.1 resolves a column named `k` inside a data.table
@@ -616,7 +617,13 @@ clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot
   #   gives it: the variable heads its block and the levels column prints no header. The names
   #   stay tabxplor's own, `Total` included, untranslated as every column name is; the clusters
   #   take back their user's name, which tabxplor shows over their columns.
-  tidy <- function(x) {
+  # WARNING: `former`, HCPC_tab()'s table keeps its former columns, `variables`, `lvs`, the
+  #   clusters under `clust`, `Ensemble`, which former code groups and selects by name.
+  tidy <- if (former) function(x) {
+    x |>
+      dplyr::mutate(dplyr::across(c("row_var", "levels"), ~ forcats::as_factor(as.character(.)))) |>
+      dplyr::rename("variables" = "row_var", "lvs" = "levels", "Ensemble" = "Total")
+  } else function(x) {
     x |>
       dplyr::mutate(
         row_var = tabxplor::new_lvl(forcats::as_factor(as.character(.data$row_var)), role = "var"),
@@ -632,7 +639,7 @@ clust_tab_build <- function(data, row_vars, clust, wt, excl, color, pct, row_tot
   out <- purrr::reduce(blocks, dplyr::bind_rows) |>
     dplyr::filter(!str_detect(as.character(.data$levels), "Remove levels")) |>
     tidy() |>
-    dplyr::group_by(.data$row_var)
+    dplyr::group_by(dplyr::across(1))
 
   # It joins the summary family by its return alone: one table, the format decided at print time.
   # No legend words: the colours grade a difference, which is exactly what tabxplor's own legend

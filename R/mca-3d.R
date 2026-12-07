@@ -91,6 +91,15 @@ ggmca_3d <- function(res.mca, data, clust, axes = 1:3, # color_groups,
           active_tables = NULL, ...)
   }
 
+  # ggmca() turns the axes reverse_axes() turned among the two it draws: the others here
+  turn <- setdiff(as.integer(res.mca$axes_reverse), 1:2)
+  if (length(turn) != 0) {
+    flip <- function(d) dplyr::mutate(d, dplyr::across(
+      tidyselect::any_of(paste("Dim", turn)), ~ -.))
+    acm$vars_data <- flip(acm$vars_data)
+    if (!is.null(acm$profiles_coord)) acm$profiles_coord <- flip(acm$profiles_coord)
+  }
+
   acm_clust <- acm$vars_data |>
     dplyr::filter(.data$role == "clust")
   # a plain plotting tibble: no fmt column, so the tab class bought nothing
